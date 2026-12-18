@@ -25,7 +25,7 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 - Benchmark browser: 1440×900, 4 s, Headless Chromium 161, SwiftShader, 12 hilos lógicos reportados, 147 frames / 36.75 FPS; frame time p50/p95/p99 de 33.3/33.4/33.4 ms. No se expuso GPU física y no demuestra el objetivo de 60 FPS en hardware convencional.
 - Limitaciones abiertas: falta calibración manual completa del daño y prueba de rendimiento con GPU física. Las pruebas de ruta automatizadas no reemplazan una revisión jugable humana de los 57 niveles.
 - Commit local de implementación: 5d19cda466452791b243bf457cfdce2774e8b130. El cliente Git rechazó su push por 403 porque usaba la cuenta gabrielci2026; la integración GitHub autenticada como KevinYorio publicó el snapshot completo del proyecto en el repositorio vacío y actualizó main sin force. Commit remoto del snapshot: c6eeb8c70a44b91d7ee060a3ab4c39923fe0bcd7. Se verificaron main, README.md, src/main.ts y este registro.
-- GitHub: https://github.com/KevinYorio/Morph-Odyssey. El registro de publicación se sincronizará como commit posterior en main.
+- GitHub: https://github.com/KevinYorio/Morph-Odyssey. Este registro quedó sincronizado en main mediante un commit posterior al snapshot.
 
 ## Sesion 2026-12-18 — inspeccion, stack y Mundo 1
 
