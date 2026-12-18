@@ -4,12 +4,12 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 
 ## Estado actual
 
-- **Etapa actual:** auditoría final cerrada; commit local y push autorizado a GitHub.
+- **Etapa actual:** auditoría final y publicación en GitHub completadas.
 - **Contenido implementado:** campaña de 19 mundos, 57 niveles y 19 transformaciones; cuatro modos, 48 logros, controles configurables, guardado local, arte y audio procedurales originales.
 - **Sistemas disponibles:** Campaña, Contrarreloj, Entrenamiento y Supervivencia Infinita determinista; 57 rutas de campaña con S+ validado y 51 plantillas infinitas compatibles con la marea máxima.
 - **Persistencia/opciones:** progreso local, volumen, movimiento reducido, reasignacion de teclas, zona muerta, sensibilidad y vibracion opcional.
 - **Pendiente de evidencia externa:** calibración manual completa del daño y medición a 60 FPS con GPU física. El benchmark disponible usa SwiftShader y queda bajo el objetivo.
-- **Siguiente etapa:** crear el commit local, publicar en `origin/main` según autorización explícita y anotar el hash.
+- **Siguiente etapa:** revisión jugable humana y medición de rendimiento en un equipo con GPU física cuando esté disponible.
 
 ## Auditoría final y modos - 2026-12-18
 
@@ -24,6 +24,8 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 - `npm audit --audit-level=high` — cero vulnerabilidades. `git diff --check` — correcto; Git muestra avisos de normalización LF/CRLF.
 - Benchmark browser: 1440×900, 4 s, Headless Chromium 161, SwiftShader, 12 hilos lógicos reportados, 147 frames / 36.75 FPS; frame time p50/p95/p99 de 33.3/33.4/33.4 ms. No se expuso GPU física y no demuestra el objetivo de 60 FPS en hardware convencional.
 - Limitaciones abiertas: falta calibración manual completa del daño y prueba de rendimiento con GPU física. Las pruebas de ruta automatizadas no reemplazan una revisión jugable humana de los 57 niveles.
+- Commit local de implementación: 5d19cda466452791b243bf457cfdce2774e8b130. El cliente Git rechazó su push por 403 porque usaba la cuenta gabrielci2026; la integración GitHub autenticada como KevinYorio publicó el snapshot completo del proyecto en el repositorio vacío y actualizó main sin force. Commit remoto del snapshot: c6eeb8c70a44b91d7ee060a3ab4c39923fe0bcd7. Se verificaron main, README.md, src/main.ts y este registro.
+- GitHub: https://github.com/KevinYorio/Morph-Odyssey. El registro de publicación se sincronizará como commit posterior en main.
 
 ## Sesion 2026-12-18 — inspeccion, stack y Mundo 1
 
