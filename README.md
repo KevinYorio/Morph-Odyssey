@@ -62,4 +62,13 @@ npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
+En Windows, para habilitar el perfil D3D11 de hardware y sus pruebas de rendimiento de cuatro segundos/soak de un minuto:
+
+```powershell
+$env:MORPH_HARDWARE_GPU = '1'
+corepack pnpm exec playwright test
+```
+
+El perfil predeterminado mantiene SwiftShader para pruebas reproducibles en máquinas sin GPU expuesta. Las métricas de Radeon de este equipo están en `docs/performance/hardware-2026-12-21.md`.
+
 El progreso, decisiones del stack, procedencia y evidencia están en `PROGRESS.md`, `docs/adr/0001-stack.md` y `assets/PROVENANCE.md`.
