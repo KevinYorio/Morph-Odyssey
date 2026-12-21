@@ -36,7 +36,7 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 - `corepack pnpm exec playwright test` pasó 13/13 en 2.6 min. `corepack pnpm run build` pasó; app 771.47 kB / 196.66 kB gzip y Rapier lazy 3405.44 kB / 1301.56 kB gzip; Vite mantiene aviso de chunk mayor de 500 kB.
 - `corepack pnpm audit --audit-level high` reportó cero vulnerabilidades. `npm ci --dry-run` confirmó que el lockfile npm aún resuelve las versiones fijadas.
 - Benchmark hardware de navegador: Windows 11 Pro build 26300, AMD Radeon(TM) Graphics mediante D3D11, Chromium 161, 12 hilos lógicos reportados, 1440×900. Bosque Bio: 4 s / 240 frames / 60 FPS, p50/p95/p99 16.7/16.8/16.8 ms. W19-L02 con cuatro cuerpos y cambios División/Gigante: 4 s / 240 frames / 60 FPS, p50/p95/p99 16.7/16.7/16.8 ms.
-- Soak de Infinito con GPU: 60 s sobrevividos, tramo 14; heap JS 23.1 MB al inicio y al final, crecimiento medido 0. La suite browser hardware completa pasó 15/15 en 3.4 min. Informe reproducible: `docs/performance/hardware-2026-12-21.md`.
+- Soak de Infinito con GPU: 60 s sobrevividos, tramo 14; heap JS 24.5 MB al inicio y al final, crecimiento medido 0. La suite browser hardware completa pasó 15/15 en 3.4 min. Informe reproducible: `docs/performance/hardware-2026-12-21.md`.
 - SwiftShader sigue como perfil fallback: en la corrida actual marcó 32 FPS y no debe usarse para afirmar rendimiento de GPU. Las únicas verificaciones que requieren una persona son el balance manual del daño y la revisión jugable/visual de los 57 niveles.
 
 ## Sesion 2026-12-18 — inspeccion, stack y Mundo 1
