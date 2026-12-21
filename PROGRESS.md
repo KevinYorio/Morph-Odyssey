@@ -4,7 +4,7 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 
 ## Estado actual
 
-- **Etapa actual:** auditoría final y publicación en GitHub completadas.
+- **Etapa actual:** pnpm 12.30.1 incorporado; pruebas, arranque y build validados.
 - **Contenido implementado:** campaña de 19 mundos, 57 niveles y 19 transformaciones; cuatro modos, 48 logros, controles configurables, guardado local, arte y audio procedurales originales.
 - **Sistemas disponibles:** Campaña, Contrarreloj, Entrenamiento y Supervivencia Infinita determinista; 57 rutas de campaña con S+ validado y 51 plantillas infinitas compatibles con la marea máxima.
 - **Persistencia/opciones:** progreso local, volumen, movimiento reducido, reasignacion de teclas, zona muerta, sensibilidad y vibracion opcional.
@@ -26,6 +26,17 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 - Limitaciones abiertas: falta calibración manual completa del daño y prueba de rendimiento con GPU física. Las pruebas de ruta automatizadas no reemplazan una revisión jugable humana de los 57 niveles.
 - Commit local de implementación: 5d19cda466452791b243bf457cfdce2774e8b130. El cliente Git rechazó su push por 403 porque usaba la cuenta gabrielci2026; la integración GitHub autenticada como KevinYorio publicó el snapshot completo del proyecto en el repositorio vacío y actualizó main sin force. Commit remoto del snapshot: c6eeb8c70a44b91d7ee060a3ab4c39923fe0bcd7. Se verificaron main, README.md, src/main.ts y este registro.
 - GitHub: https://github.com/KevinYorio/Morph-Odyssey. Este registro quedó sincronizado en main mediante un commit posterior al snapshot.
+
+## Continuación 2026-12-21 - pnpm y contratos de salud
+
+- Se fijó `packageManager: pnpm@12.30.1`, se añadió `pnpm-lock.yaml` y se mantuvo `package-lock.json` para conservar npm. `pnpm start` es alias de Vite y `README.md` documenta `corepack pnpm install --frozen-lockfile` y `corepack pnpm start`.
+- `corepack pnpm install --frozen-lockfile` terminó correctamente. `corepack pnpm start` levantó Vite en `127.0.0.1:5173` y respondió HTTP 200. `npm ci --dry-run --ignore-scripts` también pasó.
+- `corepack pnpm run typecheck` correcto. `corepack pnpm test` pasó 28 archivos / 200 pruebas, incluidas diez de salud: daño desactivado en niveles 1–9, inmunidad de contacto y ausencia de regeneración. `validate:levels` pasó 19 archivos / 112 pruebas.
+- `corepack pnpm run perf` pasó al ejecutarse aislado. Una corrida paralela con unitarias excedió el timeout de 5 s por contención; la repetición aislada terminó en 660 ms.
+- `corepack pnpm exec playwright test` pasó 13/13 en 2.6 min. `corepack pnpm run build` pasó; app 771.47 kB / 196.66 kB gzip y Rapier lazy 3405.44 kB / 1301.56 kB gzip; Vite mantiene aviso de chunk mayor de 500 kB.
+- `corepack pnpm audit --audit-level high` reportó cero vulnerabilidades. `npm ci --dry-run` confirmó que el lockfile npm aún resuelve las versiones fijadas.
+- Benchmark actual de navegador: 1440×900, 4 s, Headless Chromium 161/SwiftShader, 12 hilos reportados, 128 frames / 32 FPS, p50/p95/p99 de 33.3/33.4/50 ms. No se expone GPU física.
+- Sigue pendiente únicamente la evidencia que este entorno no puede proporcionar: calibración manual de daño y revisión jugable humana, además de medir el objetivo de 60 FPS en hardware con GPU física. Las pruebas automatizadas de salud y rutas no sustituyen esas revisiones.
 
 ## Sesion 2026-12-18 — inspeccion, stack y Mundo 1
 
