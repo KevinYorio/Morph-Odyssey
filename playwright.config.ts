@@ -1,5 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
+const launchArgs = process.env.MORPH_HARDWARE_GPU === '1'
+  ? ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-webgl']
+  : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--enable-unsafe-swiftshader'];
+
 export default defineConfig({
   testDir: './tests/e2e',
   workers: 1,
@@ -12,7 +16,7 @@ export default defineConfig({
     headless: true,
     viewport: { width: 1440, height: 900 },
     launchOptions: {
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--enable-unsafe-swiftshader'],
+      args: launchArgs,
     },
   },
   webServer: {
