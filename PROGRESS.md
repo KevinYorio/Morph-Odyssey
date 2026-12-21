@@ -8,8 +8,8 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 - **Contenido implementado:** campaña de 19 mundos, 57 niveles y 19 transformaciones; cuatro modos, 48 logros, controles configurables, guardado local, arte y audio procedurales originales.
 - **Sistemas disponibles:** Campaña, Contrarreloj, Entrenamiento y Supervivencia Infinita determinista; 57 rutas de campaña con S+ validado y 51 plantillas infinitas compatibles con la marea máxima.
 - **Persistencia/opciones:** progreso local, volumen, movimiento reducido, reasignacion de teclas, zona muerta, sensibilidad y vibracion opcional.
-- **Pendiente de evidencia externa:** calibración manual completa del daño y medición a 60 FPS con GPU física. El benchmark disponible usa SwiftShader y queda bajo el objetivo.
-- **Siguiente etapa:** revisión jugable humana y medición de rendimiento en un equipo con GPU física cuando esté disponible.
+- **Pendiente de validación humana:** balance manual del daño y revisión jugable de los 57 niveles. La medición hardware disponible alcanzó 60 FPS en AMD Radeon a 1440×900; otros equipos pueden variar.
+- **Siguiente etapa:** revisión jugable humana del balance y rutas de campaña.
 
 ## Auditoría final y modos - 2026-12-18
 
@@ -35,8 +35,9 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 - `corepack pnpm run perf` pasó al ejecutarse aislado. Una corrida paralela con unitarias excedió el timeout de 5 s por contención; la repetición aislada terminó en 660 ms.
 - `corepack pnpm exec playwright test` pasó 13/13 en 2.6 min. `corepack pnpm run build` pasó; app 771.47 kB / 196.66 kB gzip y Rapier lazy 3405.44 kB / 1301.56 kB gzip; Vite mantiene aviso de chunk mayor de 500 kB.
 - `corepack pnpm audit --audit-level high` reportó cero vulnerabilidades. `npm ci --dry-run` confirmó que el lockfile npm aún resuelve las versiones fijadas.
-- Benchmark actual de navegador: 1440×900, 4 s, Headless Chromium 161/SwiftShader, 12 hilos reportados, 128 frames / 32 FPS, p50/p95/p99 de 33.3/33.4/50 ms. No se expone GPU física.
-- Sigue pendiente únicamente la evidencia que este entorno no puede proporcionar: calibración manual de daño y revisión jugable humana, además de medir el objetivo de 60 FPS en hardware con GPU física. Las pruebas automatizadas de salud y rutas no sustituyen esas revisiones.
+- Benchmark hardware de navegador: Windows 11 Pro build 26300, AMD Radeon(TM) Graphics mediante D3D11, Chromium 161, 12 hilos lógicos reportados, 1440×900. Bosque Bio: 4 s / 240 frames / 60 FPS, p50/p95/p99 16.7/16.8/16.8 ms. W19-L02 con cuatro cuerpos y cambios División/Gigante: 4 s / 240 frames / 60 FPS, p50/p95/p99 16.7/16.7/16.8 ms.
+- Soak de Infinito con GPU: 60 s sobrevividos, tramo 14; heap JS 23.1 MB al inicio y al final, crecimiento medido 0. La suite browser hardware completa pasó 15/15 en 3.4 min. Informe reproducible: `docs/performance/hardware-2026-12-21.md`.
+- SwiftShader sigue como perfil fallback: en la corrida actual marcó 32 FPS y no debe usarse para afirmar rendimiento de GPU. Las únicas verificaciones que requieren una persona son el balance manual del daño y la revisión jugable/visual de los 57 niveles.
 
 ## Sesion 2026-12-18 — inspeccion, stack y Mundo 1
 
