@@ -34,6 +34,15 @@ npm run dev
 
 Abrir la URL local que imprime Vite (por defecto `http://127.0.0.1:5173`). La aplicación no usa backend, cuenta, API, CDN o conexión en tiempo de juego.
 
+Con pnpm 12.30.1, fijado por el campo `packageManager`:
+
+```powershell
+corepack pnpm install --frozen-lockfile
+corepack pnpm start
+```
+
+`pnpm start` y `pnpm run dev` inician el mismo servidor local. Si pnpm ya está instalado y respeta la versión fijada, también puedes omitir `corepack`.
+
 ## Comprobaciones disponibles
 
 ```powershell
