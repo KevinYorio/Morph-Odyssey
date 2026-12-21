@@ -1,8 +1,14 @@
 import type * as RapierTypes from '@dimforge/rapier2d-compat';
 import type { LevelDefinition, CircuitGate, CircuitNode, CrackedFloor, FormId, GiantGate, GiantPressurePlate, GravityZone, Hazard, IceBlock, MagneticObject, MagneticPolarity, MovingPlatform, PorousFilter, PushableBlock, RopeAnchor, SplitGate, SplitPressurePlate, ThermalGate, ThermalSensor, TimedGate, WetSurface } from '../levels/types';
+import { fitsPocket, isCompactPassage, pocketThroat } from '../levels/passages';
 
 export const FIXED_DT = 1 / 120;
 export const PLAYER_RADIUS = 0.38;
+const MOVE_SPEED: Record<FormId, number> = {
+  normal: 8, spring: 7.15, mini: 6.7, sheet: 5.8, stone: 4.1, liquid: 4.9, balloon: 3.9,
+  grip: 6.4, rubber: 5.8, ball: 7.8, ice: 5.6, fire: 6.2, glider: 5.5, magnet: 5.6,
+  spark: 3.3, giant: 3.35, gas: 4.25, rope: 5.1, parachute: 2.2, split: 6.4,
+};
 
 export interface SimulationInput {
   moveX: number;
@@ -25,6 +31,8 @@ export interface PlayerSnapshot {
   springCharge: number;
   goal: boolean;
   safeReturn: boolean;
+  clinging: boolean;
+  damageFlashMs: number;
   health: number;
   environmentalFrontX: number | null;
   movingPlatformPositions: Array<{ id: string; x: number; y: number }>;
@@ -50,6 +58,7 @@ export interface PlayerSnapshot {
   splitPressurePlates: Record<string, boolean>;
   splitGatesOpen: Record<string, boolean>;
   gateOpen: Record<string, boolean>;
+  gateClosing: Record<string, boolean>;
 }
 
 type RapierApi = typeof import('@dimforge/rapier2d-compat');
@@ -70,9 +79,9 @@ function rapier(): RapierApi {
   return rapierModule;
 }
 
-function playerHalfHeight(form: FormId): number {
+export function playerHalfHeight(form: FormId): number {
   if (form === 'mini') return 0.22;
-  if (form === 'sheet') return 0.20;
+  if (form === 'sheet') return 0.116;
   // Rapier's round-cuboid half extents exclude its rounding border, so include
   // the border when keeping the feet anchored during a form change.
   if (form === 'liquid') return 0.26;
@@ -90,7 +99,7 @@ function playerHalfHeight(form: FormId): number {
 
 function playerHalfWidth(form: FormId): number {
   if (form === 'mini') return 0.22;
-  if (form === 'sheet') return 0.38;
+  if (form === 'sheet') return 0.55;
   if (form === 'liquid') return 0.40;
   if (form === 'balloon') return 0.40;
   if (form === 'stone') return 0.48;
@@ -114,7 +123,7 @@ function splitCollisionGroups(index: number): number {
 
 function playerColliderDesc(form: FormId, RAPIER: RapierApi): RapierTypes.ColliderDesc {
   if (form === 'mini') return RAPIER.ColliderDesc.ball(0.22);
-  if (form === 'sheet') return RAPIER.ColliderDesc.roundCuboid(0.38, 0.14, 0.06);
+  if (form === 'sheet') return RAPIER.ColliderDesc.roundCuboid(0.515, 0.081, 0.035);
   if (form === 'stone') return RAPIER.ColliderDesc.ball(0.48);
   if (form === 'giant') return RAPIER.ColliderDesc.ball(0.68);
   if (form === 'gas') return RAPIER.ColliderDesc.ball(0.27);
@@ -131,7 +140,7 @@ function playerColliderDesc(form: FormId, RAPIER: RapierApi): RapierTypes.Collid
 
 function playerShape(form: FormId, RAPIER: RapierApi): RapierTypes.Shape {
   if (form === 'mini') return new RAPIER.Ball(0.22);
-  if (form === 'sheet') return new RAPIER.RoundCuboid(0.38, 0.14, 0.06);
+  if (form === 'sheet') return new RAPIER.RoundCuboid(0.515, 0.081, 0.035);
   if (form === 'stone') return new RAPIER.Ball(0.48);
   if (form === 'giant') return new RAPIER.Ball(0.68);
   if (form === 'gas') return new RAPIER.Ball(0.27);
@@ -285,6 +294,7 @@ export class LevelSimulation {
   grounded = false;
   goalReached = false;
   safeReturned = false;
+  private clinging = false;
   private disposed = false;
   private currentForm: FormId = 'normal';
   private magneticPolarity: MagneticPolarity = 1;
@@ -300,6 +310,7 @@ export class LevelSimulation {
   private splitFocusAxis = 0;
   private colliderHalfHeight = PLAYER_RADIUS;
   private readonly hazardCooldowns = new Map<string, number>();
+  private readonly pocketColliders: RapierTypes.Collider[] = [];
   private damageImmunityMs = 0;
 
   private constructor(readonly level: LevelDefinition, initialHealth = 100) {
@@ -339,6 +350,12 @@ export class LevelSimulation {
         body,
       );
       if (platform.rubberLaunch) this.elasticPlatforms.push({ definition: platform, collider, bounced: false });
+      if (isCompactPassage(platform)) {
+        const throat = pocketThroat(platform);
+        this.pocketColliders.push(this.world.createCollider(
+          RAPIER.ColliderDesc.cuboid(throat.width / 2, throat.height / 2).setTranslation(throat.x, throat.y), body,
+        ));
+      }
     }
 
     for (const ramp of level.ramps ?? []) {
@@ -601,6 +618,7 @@ export class LevelSimulation {
       platform.grippable === true
       && Math.abs(p.x - platform.x) <= platform.width / 2 + PLAYER_RADIUS + 0.12
       && Math.abs(p.y - platform.y) <= platform.height / 2 + PLAYER_RADIUS + 0.12);
+    this.clinging = gripSurface;
     const gravityZone = this.gravityZones.find((zone) => Math.abs(p.x - zone.x) <= zone.width / 2 && Math.abs(p.y - zone.y) <= zone.height / 2);
     body.setGravityScale(this.currentForm === 'grip' && gripSurface ? 0 : baseGravityScale(this.currentForm) * (gravityZone?.gravityScale ?? 1), true);
     if (circuitTraveling) {
@@ -608,7 +626,7 @@ export class LevelSimulation {
     } else if (gripSurface) {
       body.setLinvel({ x: axis * 2.7, y: axisY * 2.7 }, true);
     } else {
-      const formSpeed = this.currentForm === 'mini' ? 4.3 : this.currentForm === 'sheet' ? 3.8 : this.currentForm === 'stone' ? 3.6 : this.currentForm === 'liquid' ? 4.2 : this.currentForm === 'balloon' ? 3.5 : this.currentForm === 'rubber' ? 5.2 : this.currentForm === 'ball' ? 7.4 : this.currentForm === 'ice' ? 5.1 : this.currentForm === 'fire' ? 5.4 : this.currentForm === 'glider' ? 5.2 : this.currentForm === 'magnet' ? 4.8 : this.currentForm === 'spark' ? 2.6 : this.currentForm === 'giant' ? 2.8 : this.currentForm === 'gas' ? 3.6 : this.currentForm === 'rope' ? 4.4 : this.currentForm === 'parachute' ? 2.2 : 5.8;
+      const formSpeed = !this.grounded && this.currentForm === 'spring' ? 6.05 : MOVE_SPEED[this.currentForm];
       const desiredSpeed = axis * formSpeed;
       const acceleration = this.currentForm === 'ball' ? (this.grounded ? (axis === 0 ? 0.5 : 36) : axis === 0 ? 0.2 : 2)
         : this.currentForm === 'ice' ? (this.grounded ? (axis === 0 ? 0.35 : 13) : axis === 0 ? 0.15 : 3)
@@ -620,7 +638,7 @@ export class LevelSimulation {
         : this.currentForm === 'rubber' ? (this.grounded ? (axis === 0 ? 3 : 12) : 1.2)
         : this.currentForm === 'liquid' ? (this.grounded ? (axis === 0 ? 10 : 9) : 6)
         : this.currentForm === 'balloon' ? (this.grounded ? (axis === 0 ? 5 : 5) : 1.4)
-          : this.grounded ? (axis === 0 ? 24 : 20) : 8;
+          : this.grounded ? (axis === 0 || axis * v.x < 0 ? 46 : 37) : 9;
       let nextSpeed = v.x + Math.min(acceleration * dt, Math.max(-acceleration * dt, desiredSpeed - v.x));
       if (this.currentForm === 'ball') {
         for (const ramp of this.level.ramps ?? []) {
@@ -650,7 +668,7 @@ export class LevelSimulation {
         : this.currentForm === 'glider'
           ? currentForceY === 0 ? Math.max(-2.25, Math.min(0, v.y)) : Math.max(-7, Math.min(6.5, adjustedVerticalSpeed))
         : currentForceY === 0 ? v.y : Math.max(-12.5, Math.min(12.5, adjustedVerticalSpeed));
-      const horizontalLimit = this.currentForm === 'parachute' ? 2.4 : this.currentForm === 'balloon' ? 4.8 : this.currentForm === 'ball' ? 10.2 : this.currentForm === 'ice' ? 7.4 : this.currentForm === 'glider' ? 6.1 : 6.2;
+      const horizontalLimit = this.currentForm === 'parachute' ? 2.4 : this.currentForm === 'balloon' ? 4.8 : this.currentForm === 'ball' ? 10.2 : this.currentForm === 'ice' ? 7.4 : this.currentForm === 'glider' ? 6.1 : 8.15;
       body.setLinvel({
         x: Math.max(-horizontalLimit, Math.min(horizontalLimit, nextSpeed + currentForceX * dt)),
         y: verticalSpeed,
@@ -731,6 +749,7 @@ export class LevelSimulation {
     this.playerBody.setTranslation({ x: position.x, y: position.y + halfHeight - this.colliderHalfHeight }, true);
     this.colliderHalfHeight = halfHeight;
     this.currentForm = form;
+    for (const collider of this.pocketColliders) collider.setEnabled(!fitsPocket(form));
     if (form !== 'rope') this.releaseRope();
     if (form !== 'rope') this.ropeWaitForActionRelease = false;
     for (const surface of this.wetSurfaceRuntimes) {
@@ -791,6 +810,12 @@ export class LevelSimulation {
     const source = this.controlledBody();
     const position = source.translation();
     const anchored = { x: position.x, y: position.y + halfHeight - this.colliderHalfHeight + 0.08 };
+    if (!fitsPocket(form) && this.level.platforms.some((platform) => {
+      if (!isCompactPassage(platform)) return false;
+      const throat = pocketThroat(platform);
+      return Math.abs(anchored.x - throat.x) < throat.width / 2 + playerHalfWidth(form)
+        && anchored.y - halfHeight - .08 < throat.height;
+    })) return false;
     if (form === 'glider') {
       const colliders = [
         ...this.level.platforms,
@@ -811,6 +836,7 @@ export class LevelSimulation {
       source,
       (collider) => {
         if (splitColliders.includes(collider.handle)) return false;
+        if (fitsPocket(form) && this.pocketColliders.some((gate) => gate.handle === collider.handle)) return false;
         const porousFilter = this.porousFilters.some((filter) => filter.collider.handle === collider.handle);
         return porousFilter ? form !== 'gas' : !collider.isSensor();
       },
@@ -830,6 +856,8 @@ export class LevelSimulation {
       springCharge: this.springCharge,
       goal: this.goalReached,
       safeReturn: this.safeReturned,
+      clinging: this.clinging,
+      damageFlashMs: this.damageFlashMs,
       health: this.health,
       environmentalFrontX: this.environmentalFrontX,
       movingPlatformPositions: this.moving.map(({ definition, body }) => {
@@ -861,6 +889,10 @@ export class LevelSimulation {
       splitPressurePlates: Object.fromEntries(this.splitPlates.map(({ definition, active }) => [definition.id, active])),
       splitGatesOpen: Object.fromEntries(this.splitGates.map(({ definition, open }) => [definition.id, open])),
       gateOpen: Object.fromEntries(this.gates.map((gate) => [gate.definition.id, gate.open])),
+      gateClosing: Object.fromEntries(this.gates.map(({ definition, open }) => {
+        const cycle = (this.elapsedSeconds + definition.phase) % definition.periodSeconds;
+        return [definition.id, open && cycle >= definition.openSeconds - .35 && cycle < definition.openSeconds];
+      })),
     };
   }
 
@@ -879,6 +911,7 @@ export class LevelSimulation {
     this.grounded = false;
     this.goalReached = false;
     this.safeReturned = false;
+    this.clinging = false;
     this.magneticPolarity = 1;
     this.magnetActionWasHeld = false;
     this.circuitNodeId = null;
@@ -949,10 +982,11 @@ export class LevelSimulation {
       const cycle = ((time + gate.definition.phase) % gate.definition.periodSeconds + gate.definition.periodSeconds) % gate.definition.periodSeconds;
       let shouldOpen = cycle < gate.definition.openSeconds;
       const p = this.playerBody.translation();
-      const v = this.playerBody.linvel();
-      const nearGate = Math.abs(p.x - gate.definition.x) < gate.definition.width / 2 + PLAYER_RADIUS + 0.18
-        && Math.abs(p.y - gate.definition.y) < gate.definition.height / 2 + PLAYER_RADIUS;
-      if (!shouldOpen && nearGate && (Math.abs(v.x) > 0.25 || Math.abs(v.y) > 0.25)) shouldOpen = true;
+      const overlapping = Math.abs(p.x - gate.definition.x) < gate.definition.width / 2 + playerHalfWidth(this.currentForm) - .025
+        && Math.abs(p.y - gate.definition.y) < gate.definition.height / 2 + this.colliderHalfHeight;
+      // Hold an already open gate while occupied to avoid crushing the player.
+      // An approaching player cannot unlock a closed gate.
+      if (!shouldOpen && gate.open && overlapping) shouldOpen = true;
       if (shouldOpen !== gate.open) {
         gate.open = shouldOpen;
         gate.collider.setEnabled(!shouldOpen);

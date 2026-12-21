@@ -18,8 +18,8 @@ const base = {
 export const WORLD_11_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w11-l01', name: 'Horno natural', stage: 'learn', unlocksForm: 'fire', allowedForms: ['normal', 'fire'],
-    worldWidth: 25, goal: { x: 23, y: 1.05, width: 1, height: 2.1 }, timeLimitMs: 67_000,
-    rankThresholdsMs: { 'S+': 20_000, S: 31_000, A: 43_000, B: 55_000, C: 62_000 },
+    worldWidth: 25, goal: { x: 23, y: 1.05, width: 1, height: 2.1 }, timeLimitMs: 19_000,
+    rankThresholdsMs: { 'S+': 7_000, S: 9_500, A: 12_000, B: 14_500, C: 16_500 },
     iceBlocks: [{ id: 'frosted-sluice', x: 6.2, y: 0.9, width: 1.4, height: 1.8 }],
     thermalSensors: [{ id: 'kiln-sensor', x: 11.3, y: 0.42, width: 0.9, height: 0.78 }],
     thermalGates: [{ id: 'kiln-door', sensorId: 'kiln-sensor', x: 17, y: 1.7, width: 0.85, height: 3.4 }],
@@ -32,8 +32,8 @@ export const WORLD_11_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w11-l02', name: 'Choque térmico', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'ice', 'fire', 'stone'],
-    worldWidth: 31, goal: { x: 29, y: 1.05, width: 1, height: 2.1 }, timeLimitMs: 82_000,
-    rankThresholdsMs: { 'S+': 26_000, S: 39_000, A: 53_000, B: 67_000, C: 76_000 },
+    worldWidth: 31, goal: { x: 29, y: 1.05, width: 1, height: 2.1 }, timeLimitMs: 20_000,
+    rankThresholdsMs: { 'S+': 8_500, S: 11_000, A: 13_000, B: 15_500, C: 18_000 },
     gaps: [{ startX: 6.4, endX: 8.8 }],
     wetSurfaces: [{ id: 'steam-span', x: 7.6, y: -0.06, width: 3.4, height: 0.12 }],
     iceBlocks: [{ id: 'cold-lock', x: 13.2, y: 0.9, width: 1.4, height: 1.8 }],
@@ -45,8 +45,8 @@ export const WORLD_11_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w11-l03', name: 'Erupción', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'fire', 'balloon', 'spring', 'ball'],
-    worldWidth: 36, goal: { x: 34, y: 2.2, width: 1.2, height: 5.5 }, timeLimitMs: 94_000,
-    rankThresholdsMs: { 'S+': 35_000, S: 49_000, A: 63_000, B: 77_000, C: 87_000 },
+    worldWidth: 36, goal: { x: 34, y: 2.2, width: 1.2, height: 5.5 }, timeLimitMs: 26_500,
+    rankThresholdsMs: { 'S+': 13_500, S: 16_000, A: 19_000, B: 21_500, C: 24_000 },
     hazards: [{ id: 'lava-runoff', x: 5.2, y: 0.22, width: 1.5, height: 0.44, kind: 'heat', damage: 18, intervalMs: 700 }],
     platforms: [{ id: 'basalt-pillar', x: 11.2, y: 1.35, width: 1.2, height: 2.7, material: 'root' }],
     currents: [{ id: 'eruption-column', x: 17, y: 2.8, width: 3.4, height: 5.4, forceX: 0.5, forceY: 3.4 }],

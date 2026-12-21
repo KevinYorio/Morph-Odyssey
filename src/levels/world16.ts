@@ -18,8 +18,8 @@ const base = {
 export const WORLD_16_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w16-l01', name: 'Mineral poroso', stage: 'learn', unlocksForm: 'gas', allowedForms: ['normal', 'gas'],
-    worldWidth: 32, goal: { x: 30, y: 1, width: 1.2, height: 2 }, timeLimitMs: 76_000,
-    rankThresholdsMs: { 'S+': 15_000, S: 27_000, A: 41_000, B: 56_000, C: 68_000 },
+    worldWidth: 32, goal: { x: 30, y: 1, width: 1.2, height: 2 }, timeLimitMs: 25_000,
+    rankThresholdsMs: { 'S+': 10_000, S: 13_000, A: 16_000, B: 19_000, C: 22_000 },
     porousFilters: [
       { id: 'mica-filter', x: 6.2, y: 1.6, width: 1.2, height: 3.2 },
       { id: 'honeycomb-seam', x: 17.6, y: 1.8, width: 1.4, height: 3.6 },
@@ -29,8 +29,8 @@ export const WORLD_16_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w16-l02', name: 'Respiraderos', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'gas', 'liquid', 'fire'],
-    worldWidth: 49, goal: { x: 47, y: 1, width: 1.2, height: 2 }, timeLimitMs: 104_000,
-    rankThresholdsMs: { 'S+': 36_000, S: 51_000, A: 68_000, B: 86_000, C: 97_000 },
+    worldWidth: 49, goal: { x: 47, y: 1, width: 1.2, height: 2 }, timeLimitMs: 29_500,
+    rankThresholdsMs: { 'S+': 15_000, S: 18_000, A: 21_000, B: 24_000, C: 26_500 },
     porousFilters: [
       { id: 'breath-screen', x: 5.5, y: 1.6, width: 1.2, height: 3.2 },
       { id: 'vent-mesh', x: 28.5, y: 1.8, width: 1.2, height: 3.6 },
@@ -47,8 +47,8 @@ export const WORLD_16_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w16-l03', name: 'Corazón del núcleo', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'gas', 'stone', 'fire', 'magnet', 'balloon'],
-    worldWidth: 57, goal: { x: 55, y: 6.5, width: 1.2, height: 13 }, timeLimitMs: 124_000,
-    rankThresholdsMs: { 'S+': 49_000, S: 68_000, A: 87_000, B: 104_000, C: 116_000 },
+    worldWidth: 57, goal: { x: 55, y: 6.5, width: 1.2, height: 13 }, timeLimitMs: 34_000,
+    rankThresholdsMs: { 'S+': 18_500, S: 21_500, A: 25_000, B: 28_000, C: 31_000 },
     porousFilters: [{ id: 'core-sieve', x: 5.8, y: 1.7, width: 1.3, height: 3.4 }],
     crackedFloors: [{ id: 'basalt-crust', x: 13.6, y: 0.32, width: 2.8, height: 0.28, requiredForm: 'stone' }],
     iceBlocks: [{ id: 'frosted-valve', x: 20.4, y: 0.82, width: 1.4, height: 1.64 }],

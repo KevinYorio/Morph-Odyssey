@@ -18,16 +18,16 @@ const base = {
 export const WORLD_12_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w12-l01', name: 'Ala de viento', stage: 'learn', unlocksForm: 'glider', allowedForms: ['normal', 'glider'],
-    worldWidth: 26, goal: { x: 24, y: 5.4, width: 1, height: 6 }, timeLimitMs: 68_000,
-    rankThresholdsMs: { 'S+': 22_000, S: 33_000, A: 45_000, B: 56_000, C: 63_000 },
+    worldWidth: 26, goal: { x: 24, y: 5.4, width: 1, height: 6 }, timeLimitMs: 19_000,
+    rankThresholdsMs: { 'S+': 6_000, S: 8_500, A: 11_500, B: 14_000, C: 16_500 },
     currents: [{ id: 'long-lift', x: 11, y: 4.4, width: 16, height: 8.8, forceX: 1.6, forceY: 26, preferredForm: 'glider' }],
     tutorial: 'Planeador cae despacio y avanza con el viento, pero no puede subir por sí solo. La corriente ancha señalizada lo eleva.',
     intendedRoute: ['transform:glider', 'enter:long-lift', 'climb:long-lift', 'glide:goal'], seed: 3201,
   },
   {
     ...base, id: 'w12-l02', name: 'Nubes partidas', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'glider', 'balloon', 'grip'],
-    worldWidth: 36, goal: { x: 34, y: 18, width: 1.2, height: 10 }, timeLimitMs: 92_000,
-    rankThresholdsMs: { 'S+': 44_000, S: 54_000, A: 65_000, B: 77_000, C: 85_000 },
+    worldWidth: 36, goal: { x: 34, y: 18, width: 1.2, height: 10 }, timeLimitMs: 79_500,
+    rankThresholdsMs: { 'S+': 44_000, S: 50_500, A: 58_000, B: 65_000, C: 72_500 },
     currents: [
       { id: 'cloud-shelf', x: 5.5, y: 4, width: 9, height: 7.2, forceX: 1.4, forceY: 24, preferredForm: 'glider' },
       { id: 'upper-thermal', x: 25, y: 7, width: 8, height: 10, forceX: 0.5, forceY: 23, preferredForm: 'balloon' },
@@ -38,8 +38,8 @@ export const WORLD_12_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w12-l03', name: 'Ojo de la tormenta', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'glider', 'balloon', 'stone', 'sheet'],
-    worldWidth: 43, goal: { x: 41, y: 10, width: 1.2, height: 8 }, timeLimitMs: 110_000,
-    rankThresholdsMs: { 'S+': 41_000, S: 56_000, A: 72_000, B: 89_000, C: 102_000 },
+    worldWidth: 43, goal: { x: 41, y: 10, width: 1.2, height: 8 }, timeLimitMs: 26_000,
+    rankThresholdsMs: { 'S+': 13_500, S: 16_000, A: 18_500, B: 21_000, C: 23_500 },
     hazards: [{ id: 'hail-surge', x: 4.2, y: 0.22, width: 1.6, height: 0.44, kind: 'impact', damage: 18, intervalMs: 700 }],
     currents: [
       { id: 'crosswind', x: 10, y: 4, width: 6, height: 7.4, forceX: 3.1, forceY: 1.2, preferredForm: 'glider' },

@@ -18,8 +18,8 @@ const base = {
 export const WORLD_04_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w04-l01', name: 'Peso antiguo', stage: 'learn', unlocksForm: 'stone',
-    worldWidth: 23, goal: { x: 20.5, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 52_000,
-    rankThresholdsMs: { 'S+': 16_000, S: 24_000, A: 32_000, B: 41_000, C: 48_000 },
+    worldWidth: 23, goal: { x: 20.5, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 19_000,
+    rankThresholdsMs: { 'S+': 6_500, S: 9_000, A: 11_500, B: 14_000, C: 16_500 },
     hazards: [
       { id: 'falling-rubble', x: 7.4, y: 0.22, width: 2.4, height: 0.44, kind: 'impact', damage: 25, intervalMs: 600 },
     ],
@@ -28,8 +28,8 @@ export const WORLD_04_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w04-l02', name: 'Columnas abatidas', stage: 'mastery', unlocksForm: null,
-    worldWidth: 29, goal: { x: 26.2, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 68_000,
-    rankThresholdsMs: { 'S+': 24_000, S: 34_000, A: 44_000, B: 54_000, C: 62_000 },
+    worldWidth: 29, goal: { x: 26.2, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 20_000,
+    rankThresholdsMs: { 'S+': 8_000, S: 10_500, A: 13_000, B: 15_500, C: 17_500 },
     hazards: [
       { id: 'stone-sweep-a', x: 9.2, y: 0.22, width: 2.2, height: 0.44, kind: 'impact', damage: 20, intervalMs: 650 },
       { id: 'stone-sweep-b', x: 18, y: 0.22, width: 2.2, height: 0.44, kind: 'impact', damage: 20, intervalMs: 650 },
@@ -39,8 +39,8 @@ export const WORLD_04_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w04-l03', name: 'Umbral de ruinas', stage: 'finale', unlocksForm: null,
-    worldWidth: 34, goal: { x: 31.2, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 82_000,
-    rankThresholdsMs: { 'S+': 32_000, S: 43_000, A: 54_000, B: 65_000, C: 74_000 },
+    worldWidth: 34, goal: { x: 31.2, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 20_000,
+    rankThresholdsMs: { 'S+': 9_500, S: 11_500, A: 14_000, B: 16_000, C: 18_000 },
     hazards: [
       { id: 'collapse-a', x: 8, y: 0.22, width: 2.2, height: 0.44, kind: 'impact', damage: 18, intervalMs: 600 },
       { id: 'collapse-b', x: 17.5, y: 0.22, width: 2.4, height: 0.44, kind: 'impact', damage: 18, intervalMs: 600 },

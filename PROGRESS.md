@@ -4,12 +4,21 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 
 ## Estado actual
 
-- **Etapa actual:** renovación de presentación, salto y banda sonora. Arranque con pnpm 12.30.1.
+- **Etapa actual:** segunda revisión de ritmo, formas, obstáculos y banda sonora. Arranque con pnpm 12.30.1.
 - **Contenido implementado:** campaña de 19 mundos, 57 niveles y 19 transformaciones, cuatro modos, 48 logros, guardado local, panoramas y texturas propios, banda sonora estéreo por mundo.
 - **Sistemas disponibles:** Campaña, Contrarreloj, Entrenamiento y Supervivencia Infinita determinista; 57 rutas de campaña con S+ validado y 51 plantillas infinitas compatibles con la marea máxima.
 - **Persistencia/opciones:** progreso local, volumen general, música, efectos y voz independientes, silencio persistente, movimiento reducido, reasignación, zona muerta, sensibilidad y vibración.
 - **Pendiente de validación humana:** balance manual del daño y revisión jugable de los 57 niveles. La medición hardware disponible alcanzó 60 FPS en AMD Radeon a 1440×900; otros equipos pueden variar.
 - **Siguiente etapa:** revisión jugable humana del balance y rutas de campaña.
+
+## Segunda revisión de jugabilidad y sonido — 2026-12-21
+
+- Natural pasa de 5.8 a 8 unidades/s de velocidad objetivo y gana aceleración y frenado. Miniatura y Lámina también se desplazan más rápido. Resorte mantiene un límite en aire para apuntar al aterrizaje. La ventana para Q+E pasa de 70 a 34 ms y el cambio de forma de 180 a 100 ms.
+- El juego muestra los botones anterior y siguiente, sus asignaciones de teclado o mando y el nombre de la forma disponible. El retrato se deforma y da paso a la nueva silueta con partículas y una estela corta. Las veinte siluetas comparten ojos y material jade. Las acciones de vuelo, cuerda, rebote, gas, Garra y líquidos tienen deformación, trayectoria o efectos propios.
+- Las fisuras del mundo 3 dejan 0.3 unidades de altura, suficientes para la Lámina de 0.232 y menores que el diámetro 0.44 de Miniatura. Los bolsillos tienen un estrechamiento en profundidad señalizado y permiten a Miniatura atravesar el centro. Las dos restricciones se prueban en ambos sentidos.
+- Se sincronizaron las puertas con su fase real, se añadieron señales de cierre y se redujeron los presupuestos de tiempo de los 57 niveles con rutas medidas. Una caída consume 2.5 s de campaña o contrarreloj. Entrenamiento conserva la práctica sin límite y los mundos 1–3 conservan la regla de ausencia de daño.
+- Veinte grabaciones Opus estéreo de 16 compases sustituyen el acompañamiento de osciladores. El código de composición y mezcla está en `scripts/render-score.mjs`. El juego toca los archivos locales y conserva los controles independientes de volumen.
+- La validación de niveles pasó 112 pruebas y la suite unitaria pasó 206. Playwright con D3D11 pasó 17/17 en 3.8 min. La auditoría de dependencias pasó sin vulnerabilidades conocidas. El build cargó Miniatura, Lámina y el bucle musical estéreo sin peticiones externas. Vite mantiene el aviso del tamaño de los chunks. Se registraron 60 FPS en las dos escenas de 4 s de la Radeon e Infinito llegó al tramo 23 durante 60 s con 23.1 MB de heap JS en ambos puntos de medición.
 
 ## Renovación visual, sonora y del salto — 2026-12-21
 

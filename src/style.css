@@ -148,6 +148,31 @@ h2 { margin-bottom: 8px; font-size: clamp(24px, 4vw, 38px); letter-spacing: -.04
 .hud { width: max-content; max-width: calc(100vw - 26px); flex-wrap: wrap; justify-content: center; border-radius: 4px; gap: 8px 17px; background: #0a1511eb; }
 .hud-time { color: #e0ef9f; }
 .hud-hint { width: max-content; border-radius: 4px; background: #0a1511eb; color: #ddebd8; }
+.form-selector {
+  position: absolute; top: 69px; left: 50%; transform: translateX(-50%); display: flex;
+  width: max-content; max-width: calc(100% - 22px); align-items: stretch;
+  border: 1px solid #b3ce9e5e; border-radius: 3px; background: #0a1511ee; z-index: 2;
+}
+.form-selector button {
+  border: 0; background: transparent; color: #e4ead9; cursor: pointer; padding: .5rem .75rem;
+  display: flex; align-items: center; gap: .5rem; min-height: 37px; font-size: .82rem;
+}
+.form-selector button:not(:disabled):hover, .form-selector button:focus-visible { background: #243727; }
+.form-selector button:disabled { opacity: .65; cursor: default; }
+.form-selector button[data-cooling="true"] { color: #cdbf90; }
+.form-selector kbd { display: block; padding: 2px 5px; min-width: 22px; text-align: center; color: #e6f3bb; border: 1px solid #5c775c; border-radius: 3px; }
+.form-selector [data-morph-current] { background: #19291e; font-weight: 700; color: #e7f29c; cursor: pointer; }
+.form-selector [data-morph-current]:disabled { opacity: 1; }
+.form-selector[data-morphing="true"]::after {
+  position: absolute; bottom: -1px; left: 0; width: calc(var(--morph-progress, 0) * 100%); height: 2px;
+  content: ''; background: #d9f5a2;
+}
+.hud-time[data-urgent="true"], .hud-hint[data-fall="true"] { color: #ffd5ab; }
+.hud-danger {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  box-shadow: inset 0 0 76px 20px #8d39195f; transition: opacity .15s ease;
+}
+.hud-danger[data-visible="true"] { opacity: 1; }
 @media (max-width: 720px) {
   .expedition-cover { align-items: start; min-height: max(740px, 100dvh); padding-top: 166px; background-position: 62%; }
   .expedition-nav { top: 14px; }

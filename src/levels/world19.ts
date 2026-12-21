@@ -18,8 +18,8 @@ const base = {
 export const WORLD_19_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w19-l01', name: 'Dos cuerpos, un camino', stage: 'learn', unlocksForm: 'split', allowedForms: ['normal', 'split'],
-    worldWidth: 30, goal: { x: 28, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 100_000,
-    rankThresholdsMs: { 'S+': 34_000, S: 48_000, A: 65_000, B: 80_000, C: 92_000 },
+    worldWidth: 30, goal: { x: 28, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 19_000,
+    rankThresholdsMs: { 'S+': 6_500, S: 9_000, A: 11_500, B: 14_000, C: 16_500 },
     splitCount: 2,
     splitMergeZones: [{ id: 'paired-merge', x: 7.6, y: 0.55, width: 7.6, height: 2.2 }],
     splitPressurePlates: [
@@ -32,8 +32,8 @@ export const WORLD_19_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w19-l02', name: 'Constelación de piezas', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'split', 'giant', 'magnet', 'spark'],
-    spawn: { x: 1, y: 0.4 }, worldWidth: 58, goal: { x: 56, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 130_000,
-    rankThresholdsMs: { 'S+': 42_000, S: 60_000, A: 82_000, B: 103_000, C: 119_000 },
+    spawn: { x: 1, y: 0.4 }, worldWidth: 58, goal: { x: 56, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 35_000,
+    rankThresholdsMs: { 'S+': 18_500, S: 21_500, A: 25_000, B: 28_500, C: 32_000 },
     splitCount: 4,
     splitMergeZones: [{ id: 'constellation-merge', x: 10.5, y: 0.55, width: 17.8, height: 2.2 }],
     splitPressurePlates: [
@@ -58,8 +58,8 @@ export const WORLD_19_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w19-l03', name: 'Odisea de regreso', stage: 'finale', unlocksForm: null,
     allowedForms: ['normal', 'spring', 'mini', 'sheet', 'stone', 'liquid', 'balloon', 'grip', 'rubber', 'ball', 'ice', 'fire', 'glider', 'magnet', 'spark', 'giant', 'gas', 'rope', 'parachute', 'split'],
-    spawn: { x: 1, y: 0.4 }, worldWidth: 214, goal: { x: 212, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 360_000,
-    rankThresholdsMs: { 'S+': 122_000, S: 165_000, A: 220_000, B: 280_000, C: 330_000 },
+    spawn: { x: 1, y: 0.4 }, worldWidth: 214, goal: { x: 212, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 128_500,
+    rankThresholdsMs: { 'S+': 77_000, S: 86_500, A: 97_500, B: 107_500, C: 118_000 },
     splitCount: 2,
     splitMergeZones: [{ id: 'home-merge', x: 180, y: 0.55, width: 9, height: 2.2 }],
     splitPressurePlates: [

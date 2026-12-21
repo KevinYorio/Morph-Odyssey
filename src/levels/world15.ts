@@ -18,8 +18,8 @@ const base = {
 export const WORLD_15_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w15-l01', name: 'Cámara gigantesca', stage: 'learn', unlocksForm: 'giant', allowedForms: ['normal', 'giant'],
-    worldWidth: 30, goal: { x: 28, y: 1, width: 1.2, height: 2 }, timeLimitMs: 72_000,
-    rankThresholdsMs: { 'S+': 25_000, S: 36_000, A: 48_000, B: 59_000, C: 66_000 },
+    worldWidth: 30, goal: { x: 28, y: 1, width: 1.2, height: 2 }, timeLimitMs: 25_500,
+    rankThresholdsMs: { 'S+': 10_500, S: 13_500, A: 16_500, B: 19_500, C: 22_500 },
     giantPressurePlates: [{ id: 'root-pressure-plate', x: 4.2, y: 0.32, width: 1.4, height: 0.28, gateIds: ['heart-door'] }],
     giantGates: [{ id: 'heart-door', x: 8.2, y: 1.7, width: 0.6, height: 3.4, plateId: 'root-pressure-plate' }],
     pushableBlocks: [{ id: 'cell-stone', x: 13.6, y: 0.72, width: 1.4, height: 1.44, minX: 13.6, maxX: 16.2, dockAtMax: true }],
@@ -28,8 +28,8 @@ export const WORLD_15_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w15-l02', name: 'Conducto vivo', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'giant', 'mini', 'liquid'],
-    worldWidth: 39, goal: { x: 37, y: 1, width: 1.2, height: 2 }, timeLimitMs: 98_000,
-    rankThresholdsMs: { 'S+': 44_000, S: 57_000, A: 70_000, B: 83_000, C: 92_000 },
+    worldWidth: 39, goal: { x: 37, y: 1, width: 1.2, height: 2 }, timeLimitMs: 25_000,
+    rankThresholdsMs: { 'S+': 12_000, S: 14_500, A: 17_500, B: 20_000, C: 22_500 },
     giantPressurePlates: [{ id: 'contraction-plate', x: 10, y: 0.32, width: 1.4, height: 0.28, gateIds: ['contraction-valve'] }],
     giantGates: [{ id: 'contraction-valve', x: 14, y: 1.7, width: 0.6, height: 3.4, plateId: 'contraction-plate' }],
     platforms: [
@@ -41,8 +41,8 @@ export const WORLD_15_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w15-l03', name: 'Pulso interior', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'giant', 'stone', 'sheet', 'rubber'],
-    worldWidth: 44, goal: { x: 42, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 116_000,
-    rankThresholdsMs: { 'S+': 48_000, S: 64_000, A: 79_000, B: 94_000, C: 106_000 },
+    worldWidth: 44, goal: { x: 42, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 31_000,
+    rankThresholdsMs: { 'S+': 16_500, S: 19_500, A: 22_500, B: 25_500, C: 28_000 },
     pushableBlocks: [{ id: 'core-lump', x: 6.2, y: 0.7, width: 1.4, height: 1.4, minX: 6.2, maxX: 10, dockAtMax: true }],
     giantPressurePlates: [{ id: 'pulse-plate', x: 12.5, y: 0.32, width: 1.5, height: 0.3, gateIds: ['muscle-valve'] }],
     giantGates: [{ id: 'muscle-valve', x: 16, y: 1.6, width: 0.6, height: 3.2, plateId: 'pulse-plate' }],

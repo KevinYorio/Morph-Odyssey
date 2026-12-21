@@ -18,8 +18,8 @@ const base = {
 export const WORLD_17_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w17-l01', name: 'Anclajes abisales', stage: 'learn', unlocksForm: 'rope', allowedForms: ['normal', 'rope'],
-    worldWidth: 36, goal: { x: 34, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 102_000,
-    rankThresholdsMs: { 'S+': 34_000, S: 48_000, A: 65_000, B: 82_000, C: 94_000 },
+    worldWidth: 36, goal: { x: 34, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 22_000,
+    rankThresholdsMs: { 'S+': 8_500, S: 11_000, A: 14_000, B: 16_500, C: 19_500 },
     ropeAnchors: [
       { id: 'stalactite-hook', x: 5.6, y: 3.6, width: 0.85, height: 0.85, reach: 8 },
       { id: 'shelf-hook', x: 16.2, y: 4.4, width: 0.9, height: 0.9, reach: 8 },
@@ -30,8 +30,8 @@ export const WORLD_17_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w17-l02', name: 'Puentes sumergidos', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'rope', 'liquid', 'ice', 'mini'],
-    worldWidth: 51, goal: { x: 49, y: 1.1, width: 1.2, height: 2.2 }, timeLimitMs: 122_000,
-    rankThresholdsMs: { 'S+': 49_000, S: 65_000, A: 82_000, B: 100_000, C: 114_000 },
+    worldWidth: 51, goal: { x: 49, y: 1.1, width: 1.2, height: 2.2 }, timeLimitMs: 27_500,
+    rankThresholdsMs: { 'S+': 13_500, S: 16_500, A: 19_000, B: 22_000, C: 25_000 },
     ropeAnchors: [
       { id: 'upper-anchor', x: 5.4, y: 3.8, width: 0.9, height: 0.9, reach: 8 },
       { id: 'mid-anchor', x: 15.4, y: 3.8, width: 0.9, height: 0.9, reach: 8 },
@@ -48,8 +48,8 @@ export const WORLD_17_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w17-l03', name: 'Fosa ascendente', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'rope', 'grip', 'balloon', 'glider'],
-    worldWidth: 59, goal: { x: 57, y: 8.5, width: 1.2, height: 13 }, timeLimitMs: 138_000,
-    rankThresholdsMs: { 'S+': 58_000, S: 76_000, A: 96_000, B: 116_000, C: 129_000 },
+    worldWidth: 59, goal: { x: 57, y: 8.5, width: 1.2, height: 13 }, timeLimitMs: 72_000,
+    rankThresholdsMs: { 'S+': 42_000, S: 47_500, A: 54_000, B: 60_000, C: 66_000 },
     ropeAnchors: [
       { id: 'lower-hook', x: 6, y: 3.5, width: 0.9, height: 0.9, reach: 8 },
       { id: 'middle-hook', x: 17, y: 3.8, width: 0.9, height: 0.9, reach: 8 },

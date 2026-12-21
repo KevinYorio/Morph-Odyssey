@@ -17,8 +17,8 @@ const base = {
 export const WORLD_05_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w05-l01', name: 'Agua de esmeralda', stage: 'learn', unlocksForm: 'liquid', allowedForms: ['normal', 'liquid'],
-    worldWidth: 23, goal: { x: 20.5, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 54_000,
-    rankThresholdsMs: { 'S+': 17_000, S: 25_000, A: 34_000, B: 43_000, C: 50_000 },
+    worldWidth: 23, goal: { x: 20.5, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 19_000,
+    rankThresholdsMs: { 'S+': 7_000, S: 9_500, A: 12_000, B: 14_500, C: 16_500 },
     platforms: [
       { id: 'emerald-pipe-a', x: 5.4, y: 1.12, width: 3.4, height: 1.08, material: 'moss', passage: 'liquid-tube' },
       { id: 'emerald-pipe-b', x: 11.8, y: 1.12, width: 3.6, height: 1.08, material: 'living', passage: 'liquid-tube' },
@@ -29,8 +29,8 @@ export const WORLD_05_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w05-l02', name: 'Canal de raices', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'spring', 'mini', 'liquid'],
-    worldWidth: 30, goal: { x: 27.4, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 84_000,
-    rankThresholdsMs: { 'S+': 36_000, S: 46_000, A: 56_000, B: 66_000, C: 76_000 },
+    worldWidth: 30, goal: { x: 27.4, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 22_000,
+    rankThresholdsMs: { 'S+': 10_500, S: 13_000, A: 15_000, B: 17_500, C: 20_000 },
     platforms: [
       { id: 'canal-step', x: 5.2, y: 0.86, width: 1.1, height: 1.72, material: 'root' },
       { id: 'canal-pipe', x: 11.4, y: 1.12, width: 3.6, height: 1.08, material: 'moss', passage: 'liquid-tube' },
@@ -42,8 +42,8 @@ export const WORLD_05_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w05-l03', name: 'Marea de pantano', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'spring', 'liquid', 'stone'],
-    worldWidth: 34, goal: { x: 31.2, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 94_000,
-    rankThresholdsMs: { 'S+': 42_000, S: 54_000, A: 65_000, B: 76_000, C: 86_000 },
+    worldWidth: 34, goal: { x: 31.2, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 24_000,
+    rankThresholdsMs: { 'S+': 12_000, S: 14_500, A: 17_000, B: 19_500, C: 21_500 },
     platforms: [
       { id: 'tide-pipe-a', x: 6.1, y: 1.12, width: 3.6, height: 1.08, material: 'moss', passage: 'liquid-tube' },
       { id: 'tide-step', x: 15, y: 0.82, width: 1.15, height: 1.64, material: 'root' },

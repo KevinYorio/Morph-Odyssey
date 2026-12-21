@@ -16,8 +16,8 @@ export const WORLD_02_LEVELS: LevelDefinition[] = [
   {
     ...base,
     id: 'w02-l01', name: 'Entre esporas', stage: 'learn', unlocksForm: 'mini', allowedForms: ['normal', 'mini'],
-    worldWidth: 22, goal: { x: 20, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 52_000,
-    rankThresholdsMs: { 'S+': 16_000, S: 23_000, A: 31_000, B: 39_000, C: 47_000 },
+    worldWidth: 22, goal: { x: 20, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 19_000,
+    rankThresholdsMs: { 'S+': 5_000, S: 8_000, A: 10_500, B: 13_500, C: 16_500 },
     platforms: [
       { id: 'spore-roof-a', x: 5.2, y: 1.18, width: 3.2, height: 1.2, material: 'moss', passage: 'low-ceiling' },
       { id: 'spore-roof-b', x: 11.1, y: 1.18, width: 3.6, height: 1.2, material: 'living', passage: 'low-ceiling' },
@@ -29,8 +29,8 @@ export const WORLD_02_LEVELS: LevelDefinition[] = [
   {
     ...base,
     id: 'w02-l02', name: 'Hongos de escalera', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'spring', 'mini'],
-    worldWidth: 26, goal: { x: 23.8, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 72_000,
-    rankThresholdsMs: { 'S+': 27_000, S: 36_000, A: 46_000, B: 56_000, C: 65_000 },
+    worldWidth: 26, goal: { x: 23.8, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 20_000,
+    rankThresholdsMs: { 'S+': 8_500, S: 11_000, A: 13_000, B: 15_500, C: 18_000 },
     platforms: [
       { id: 'stair-cap-a', x: 5.1, y: 0.92, width: 1.1, height: 1.84, material: 'root' },
       { id: 'stair-roof', x: 11, y: 1.17, width: 3.4, height: 1.18, material: 'moss', passage: 'low-ceiling' },
@@ -42,8 +42,8 @@ export const WORLD_02_LEVELS: LevelDefinition[] = [
   {
     ...base,
     id: 'w02-l03', name: 'Micromundo', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'spring', 'mini'],
-    worldWidth: 30, goal: { x: 27.7, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 84_000,
-    rankThresholdsMs: { 'S+': 35_000, S: 44_000, A: 55_000, B: 66_000, C: 76_000 },
+    worldWidth: 30, goal: { x: 27.7, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 20_000,
+    rankThresholdsMs: { 'S+': 8_000, S: 10_500, A: 13_000, B: 15_500, C: 17_500 },
     platforms: [
       { id: 'micro-roof-a', x: 4.8, y: 1.18, width: 3.1, height: 1.2, material: 'moss', passage: 'low-ceiling' },
       { id: 'micro-step', x: 11.4, y: 0.86, width: 1.2, height: 1.72, material: 'root' },

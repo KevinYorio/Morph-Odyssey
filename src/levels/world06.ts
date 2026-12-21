@@ -16,8 +16,8 @@ const base = {
 export const WORLD_06_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w06-l01', name: 'Primer aliento', stage: 'learn', unlocksForm: 'balloon', allowedForms: ['normal', 'balloon'],
-    worldWidth: 24, goal: { x: 22, y: 12, width: 1.2, height: 8 }, timeLimitMs: 60_000,
-    rankThresholdsMs: { 'S+': 21_000, S: 30_000, A: 39_000, B: 48_000, C: 56_000 },
+    worldWidth: 24, goal: { x: 22, y: 12, width: 1.2, height: 8 }, timeLimitMs: 22_500,
+    rankThresholdsMs: { 'S+': 8_500, S: 11_500, A: 14_000, B: 17_000, C: 20_000 },
     platforms: [
       { id: 'first-spire-a', x: 7.2, y: 1.7, width: 1, height: 3.4, material: 'root' },
       { id: 'first-spire-b', x: 14.4, y: 1.9, width: 1, height: 3.8, material: 'living' },
@@ -27,8 +27,8 @@ export const WORLD_06_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w06-l02', name: 'Viento entre agujas', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'balloon'],
-    worldWidth: 30, goal: { x: 28, y: 16, width: 1.2, height: 8 }, timeLimitMs: 74_000,
-    rankThresholdsMs: { 'S+': 30_000, S: 40_000, A: 50_000, B: 60_000, C: 68_000 },
+    worldWidth: 30, goal: { x: 28, y: 16, width: 1.2, height: 8 }, timeLimitMs: 21_000,
+    rankThresholdsMs: { 'S+': 10_000, S: 12_000, A: 14_500, B: 16_500, C: 19_000 },
     platforms: [
       { id: 'needle-a', x: 6.5, y: 1.6, width: 1.1, height: 3.2, material: 'root' },
       { id: 'needle-b', x: 13.2, y: 1.6, width: 1.1, height: 3.2, material: 'living' },
@@ -44,8 +44,8 @@ export const WORLD_06_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w06-l03', name: 'Cresta cambiante', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'balloon'],
-    worldWidth: 36, goal: { x: 34, y: 28, width: 1.2, height: 12 }, timeLimitMs: 90_000,
-    rankThresholdsMs: { 'S+': 39_000, S: 50_000, A: 61_000, B: 72_000, C: 83_000 },
+    worldWidth: 36, goal: { x: 34, y: 28, width: 1.2, height: 12 }, timeLimitMs: 23_500,
+    rankThresholdsMs: { 'S+': 12_000, S: 14_500, A: 16_500, B: 19_000, C: 21_500 },
     platforms: [
       { id: 'crest-wall-a', x: 10.5, y: 1.8, width: 1.2, height: 3.6, material: 'root' },
       { id: 'crest-wall-b', x: 23, y: 2.2, width: 1.2, height: 4.4, material: 'root' },

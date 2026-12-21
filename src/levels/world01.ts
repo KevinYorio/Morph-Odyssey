@@ -20,8 +20,8 @@ export const WORLD_01_LEVELS: LevelDefinition[] = [
     stage: 'learn',
     worldWidth: 20,
     goal: { x: 17.4, y: 1.05, width: 0.7, height: 2.1 },
-    timeLimitMs: 50_000,
-    rankThresholdsMs: { 'S+': 18_000, S: 24_000, A: 30_000, B: 36_000, C: 44_000 },
+    timeLimitMs: 23_000,
+    rankThresholdsMs: { 'S+': 9_000, S: 12_000, A: 14_500, B: 17_500, C: 20_500 },
     platforms: [
       { id: 'root-step-a', x: 4.5, y: 0.8, width: 1.1, height: 1.6, material: 'root' },
       { id: 'root-step-b', x: 8.4, y: 1.05, width: 1.2, height: 2.1, material: 'moss' },
@@ -41,8 +41,8 @@ export const WORLD_01_LEVELS: LevelDefinition[] = [
     stage: 'mastery',
     worldWidth: 31,
     goal: { x: 28.4, y: 1.05, width: 0.7, height: 2.1 },
-    timeLimitMs: 82_000,
-    rankThresholdsMs: { 'S+': 34_000, S: 42_000, A: 51_000, B: 62_000, C: 73_000 },
+    timeLimitMs: 24_000,
+    rankThresholdsMs: { 'S+': 11_500, S: 14_000, A: 16_500, B: 19_000, C: 21_500 },
     platforms: [
       { id: 'root-stair-a', x: 4.2, y: 0.72, width: 1.0, height: 1.44, material: 'root' },
       { id: 'root-stair-b', x: 19.0, y: 0.92, width: 1.15, height: 1.84, material: 'moss' },
@@ -68,8 +68,8 @@ export const WORLD_01_LEVELS: LevelDefinition[] = [
     stage: 'finale',
     worldWidth: 29,
     goal: { x: 26.2, y: 1.05, width: 0.8, height: 2.1 },
-    timeLimitMs: 82_000,
-    rankThresholdsMs: { 'S+': 34_000, S: 42_000, A: 50_000, B: 60_000, C: 72_000 },
+    timeLimitMs: 24_500,
+    rankThresholdsMs: { 'S+': 12_500, S: 15_000, A: 17_500, B: 20_000, C: 22_000 },
     platforms: [
       { id: 'canopy-root-a', x: 4.3, y: 0.78, width: 1.05, height: 1.56, material: 'root' },
       { id: 'canopy-root-b', x: 8.2, y: 1.0, width: 1.15, height: 2.0, material: 'moss' },

@@ -27,6 +27,7 @@ const DEFAULT_KEYS = {
 const DEFAULT_GAMEPAD: Record<GamepadAction, number> = {
   left: 14, right: 15, up: 12, down: 13, action: 0, previous: 4, next: 5, restart: 3, pause: 9, confirm: 0, cancel: 1,
 };
+const MORPH_CHORD_MS = 34;
 
 export type KeyboardAction = 'left' | 'right' | 'up' | 'down' | 'action' | 'previous' | 'next' | 'restart' | 'pause' | 'confirm' | 'cancel';
 
@@ -85,7 +86,7 @@ export class InputManager {
 
   consume(): InputFrame {
     const now = performance.now();
-    if (this.pendingMorph && now - this.pendingMorph.timestamp >= 70) {
+    if (this.pendingMorph && now - this.pendingMorph.timestamp >= MORPH_CHORD_MS) {
       this.queuedTransform = this.pendingMorph.direction;
       this.pendingMorph = null;
     }
@@ -242,12 +243,12 @@ export class InputManager {
 
   private morphKey(direction: 'previous' | 'next'): void {
     const now = performance.now();
-    if (this.pendingMorph && this.pendingMorph.direction !== direction && now - this.pendingMorph.timestamp <= 70) {
+    if (this.pendingMorph && this.pendingMorph.direction !== direction && now - this.pendingMorph.timestamp <= MORPH_CHORD_MS) {
       this.queuedTransform = 'normal';
       this.pendingMorph = null;
       return;
     }
-    if (this.pendingMorph && now - this.pendingMorph.timestamp > 70) this.queuedTransform = this.pendingMorph.direction;
+    if (this.pendingMorph && now - this.pendingMorph.timestamp > MORPH_CHORD_MS) this.queuedTransform = this.pendingMorph.direction;
     this.pendingMorph = { direction, timestamp: now };
   }
 

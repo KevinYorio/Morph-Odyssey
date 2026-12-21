@@ -18,8 +18,8 @@ const base = {
 export const WORLD_13_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w13-l01', name: 'Polos opuestos', stage: 'learn', unlocksForm: 'magnet', allowedForms: ['normal', 'magnet'],
-    worldWidth: 27, goal: { x: 25, y: 1.1, width: 1, height: 2.2 }, timeLimitMs: 72_000,
-    rankThresholdsMs: { 'S+': 24_000, S: 36_000, A: 48_000, B: 60_000, C: 67_000 },
+    worldWidth: 27, goal: { x: 25, y: 1.1, width: 1, height: 2.2 }, timeLimitMs: 19_000,
+    rankThresholdsMs: { 'S+': 6_500, S: 9_000, A: 11_500, B: 14_000, C: 16_500 },
     magneticObjects: [
       { id: 'rear-anchor', x: 0, y: 0.65, width: 1.2, height: 1.3, polarity: 1, range: 3, strength: 4 },
       { id: 'north-relay', x: 7, y: 0.8, width: 1.5, height: 1.6, polarity: 1, range: 4.5, strength: 4 },
@@ -30,8 +30,8 @@ export const WORLD_13_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w13-l02', name: 'Rieles suspendidos', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'magnet', 'ball', 'sheet'],
-    worldWidth: 37, goal: { x: 35, y: 2.2, width: 1.2, height: 5 }, timeLimitMs: 94_000,
-    rankThresholdsMs: { 'S+': 39_000, S: 53_000, A: 67_000, B: 80_000, C: 88_000 },
+    worldWidth: 37, goal: { x: 35, y: 2.2, width: 1.2, height: 5 }, timeLimitMs: 21_000,
+    rankThresholdsMs: { 'S+': 10_000, S: 12_000, A: 14_500, B: 16_500, C: 19_000 },
     magneticObjects: [
       { id: 'suspended-rail-a', x: 5.5, y: 1.6, width: 1.5, height: 1.2, polarity: 1, range: 4.8, strength: 4 },
       { id: 'suspended-rail-b', x: 12.5, y: 1.8, width: 1.5, height: 1.2, polarity: -1, range: 4.8, strength: 4 },
@@ -44,8 +44,8 @@ export const WORLD_13_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w13-l03', name: 'Pulso magnético', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'magnet', 'grip', 'spring', 'ball'],
-    worldWidth: 42, goal: { x: 40, y: 2.4, width: 1.2, height: 6 }, timeLimitMs: 108_000,
-    rankThresholdsMs: { 'S+': 43_000, S: 59_000, A: 74_000, B: 88_000, C: 99_000 },
+    worldWidth: 42, goal: { x: 40, y: 2.4, width: 1.2, height: 6 }, timeLimitMs: 69_500,
+    rankThresholdsMs: { 'S+': 40_500, S: 46_000, A: 52_000, B: 58_000, C: 63_500 },
     magneticObjects: [
       { id: 'timed-north-pulse', x: 5.5, y: 1.7, width: 1.4, height: 1.4, polarity: 1, range: 4.8, strength: 4, periodSeconds: 3.2, activeSeconds: 1.8, phase: 0.2 },
       { id: 'timed-south-pulse', x: 12.5, y: 1.8, width: 1.4, height: 1.4, polarity: -1, range: 4.8, strength: 4, periodSeconds: 3.6, activeSeconds: 2, phase: 1.2 },

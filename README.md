@@ -9,7 +9,7 @@ La campaña contiene 19 mundos (57 niveles), 19 transformaciones y el estado Nat
 - A/D o flechas: moverse; W/S: dirección vertical para las formas que la admiten.
 - Espacio: salto corto en Natural. En Resorte, toca para un salto rápido o mantén y suelta para ganar altura. Con Imán cambia la polaridad y con Cuerda engancha o suelta el anclaje.
 - Paracaídas: deriva lateralmente con control fino; las corrientes ascendentes y la gravedad invertida pueden elevarlo.
-- Q/E: cambiar forma; pulsar ambas dentro de la ventana breve vuelve a Natural.
+- Q/E: cambiar a la forma anterior o siguiente. Pulsa ambas juntas o el botón central del selector para volver a Natural. El selector de pantalla indica las formas y controles asignados.
 - Electricidad y División: arriba/abajo elige el ramal eléctrico o alterna el cuerpo enfocado.
 - R: reiniciar. Escape: pausar en campaña y entrenamiento; Contrarreloj no permite pausa.
 - El mando estándar usa stick/cruceta, A para acción, LB/RB para cambiar forma y Start para pausa. Todas las teclas y botones se pueden reasignar; Opciones también guarda zona muerta, sensibilidad y vibración opcional.

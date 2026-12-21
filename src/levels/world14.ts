@@ -18,8 +18,8 @@ const base = {
 export const WORLD_14_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w14-l01', name: 'Circuito de arranque', stage: 'learn', unlocksForm: 'spark', allowedForms: ['normal', 'spark'],
-    worldWidth: 22, goal: { x: 21, y: 0.9, width: 1, height: 2 }, timeLimitMs: 68_000,
-    rankThresholdsMs: { 'S+': 23_000, S: 34_000, A: 46_000, B: 56_000, C: 63_000 },
+    worldWidth: 22, goal: { x: 21, y: 0.9, width: 1, height: 2 }, timeLimitMs: 19_000,
+    rankThresholdsMs: { 'S+': 5_000, S: 8_000, A: 10_500, B: 13_500, C: 16_500 },
     circuitNodes: [
       { id: 'start-terminal', x: 2.8, y: 0.7, width: 0.72, height: 0.72, terminal: true, links: ['first-relay'] },
       { id: 'first-relay', x: 5.2, y: 1.5, width: 0.48, height: 0.48, links: ['junction'] },
@@ -35,8 +35,8 @@ export const WORLD_14_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w14-l02', name: 'Nodos conectados', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'spark', 'fire', 'magnet'],
-    worldWidth: 39, goal: { x: 37, y: 1, width: 1.2, height: 2 }, timeLimitMs: 96_000,
-    rankThresholdsMs: { 'S+': 41_000, S: 55_000, A: 69_000, B: 82_000, C: 90_000 },
+    worldWidth: 39, goal: { x: 37, y: 1, width: 1.2, height: 2 }, timeLimitMs: 20_000,
+    rankThresholdsMs: { 'S+': 9_000, S: 11_000, A: 13_500, B: 15_500, C: 18_000 },
     circuitNodes: [
       { id: 'split-terminal', x: 2.8, y: 0.7, width: 0.72, height: 0.72, terminal: true, links: ['split-relay'] },
       { id: 'split-relay', x: 5.5, y: 1.4, width: 0.48, height: 0.48, links: ['choice'] },
@@ -57,8 +57,8 @@ export const WORLD_14_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w14-l03', name: 'Sobrecarga', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'spark', 'sheet', 'magnet', 'ball'],
-    worldWidth: 44, goal: { x: 42, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 112_000,
-    rankThresholdsMs: { 'S+': 46_000, S: 62_000, A: 78_000, B: 92_000, C: 102_000 },
+    worldWidth: 44, goal: { x: 42, y: 1.2, width: 1.2, height: 2.4 }, timeLimitMs: 24_500,
+    rankThresholdsMs: { 'S+': 12_500, S: 15_000, A: 17_500, B: 20_000, C: 22_000 },
     circuitNodes: [
       { id: 'overload-terminal-a', x: 2.8, y: 0.7, width: 0.72, height: 0.72, terminal: true, links: ['chain-node-a'] },
       { id: 'chain-node-a', x: 6, y: 1.4, width: 0.5, height: 0.5, links: ['chain-node-b'] },

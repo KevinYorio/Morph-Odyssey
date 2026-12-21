@@ -13,12 +13,16 @@ Se utilizó ImageGen integrado para producir ilustraciones originales de Morph O
 | marsh, highlands, jungle, dunes, interior, core | Atlas lateral de seis celdas. Manglares inundados, picos entre nubes, selva de helechos gigantes, dunas al atardecer, túnel orgánico malva sin gore y galería mineral porosa con luz ámbar. Sin texto. |
 | spores, glacier, storm, magnetic, laboratory, rift | Atlas lateral de seis celdas. Cueva de hongos amatista, glaciar alpino, cielo de tormenta, mina de monolitos magnéticos, laboratorio de piedra pálida y vidrio, islas de pizarra en una falla gravitatoria. Sin texto. |
 | bark, moss, basalt, alloy | Atlas de cuatro texturas de superficie con luz neutra, sin siluetas ni texto. Corteza ondulada con liquen, musgo verde azulado, basalto laminado y metal oscuro cepillado. |
+| forms/mini, forms/sheet, forms/stone, forms/liquid, forms/balloon, forms/grip, forms/rubber, forms/ball, forms/ice | Atlas de nueve formas de Morphling con los mismos ojos ámbar y cuerpo de jade. Se diseñaron siluetas diferenciadas para criatura pequeña, hoja rasante, roca de malaquita, gota, globo, garras, goma, esfera y cristal. |
+| forms/fire, forms/glider, forms/magnet, forms/spark, forms/giant, forms/gas, forms/rope, forms/parachute, forms/split | Atlas de nueve formas de Morphling con jade como color de cuerpo. Llama verdosa, aletas, imán con polos, cresta eléctrica, gigante de brazos amplios, nube gaseosa, brazo cuerda, dosel plegado y doble cresta. |
+| terrain/root, terrain/cap, terrain/crystal, terrain/stone, terrain/metal, terrain/membrane | Atlas lateral de obstáculos ilustrados sobre alfa. Tocón con raíces y helechos, seta bioluminiscente, afloramiento mineral, ruina de piedra con musgo, soporte de metal con tuberías y membrana alienígena. Coronación legible para distinguir la superficie de apoyo. |
 
 Las ilustraciones de fondo y de personaje son recursos raster. Las plataformas, mecanismos, transformaciones restantes y efectos de profundidad son mallas, materiales y animaciones de Three.js creados para el juego. Los obstáculos conservan sus marcadores legibles de agarre, rebote, peligro y movimiento.
 
 ## Audio e interfaz
 
-- Música y efectos de síntesis original producidos localmente por Web Audio. `src/audio/score.ts` define 19 arreglos de mundo y un tema de portada con motivos, voicings, timbres aditivos, percusión sintetizada y un espacio estéreo. `src/audio/audio.ts` contiene efectos y voz sintética. No se distribuyen muestras ajenas.
+- Las veinte grabaciones estéreo de `src/audio/music/` contienen composición y arreglos originales. `scripts/render-score.mjs` genera MIDI de 16 compases con capas instrumentales, posiciones estéreo y percusión por bioma. Se renderizó con FluidSynth 2.6.4 y el banco instrumental GeneralUser GS 2.0.3 de S. Christian Collins, revisión `684543d5e5efaef08d02be50dcda8d552478fa60`. Su licencia permite usar los instrumentos en grabaciones propias. El proyecto distribuye las mezclas Opus y el código de composición. [Licencia de GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS/blob/684543d5e5efaef08d02be50dcda8d552478fa60/documentation/LICENSE.txt)
+- `src/audio/audio.ts` contiene efectos de síntesis y la voz de Morphling. `src/audio/score.ts` carga y reproduce una grabación local a la vez.
 - HTML y CSS propios para portada, mapa, HUD, resultados y opciones. Las fuentes son del sistema y se cargan localmente.
 
 ## Dependencias

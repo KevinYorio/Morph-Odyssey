@@ -6,6 +6,7 @@ import type { GameMode, SessionSnapshot } from '../simulation/session';
 import type { KeyboardAction } from '../input/input';
 import { ACHIEVEMENTS } from '../core/achievements';
 import { backdropFor, morphlingPortrait } from '../render/art';
+import { FORM_NAMES } from '../forms/transformations';
 
 export interface InterfaceCallbacks {
   startLevel(id: string, mode?: GameMode): void;
@@ -14,6 +15,7 @@ export interface InterfaceCallbacks {
   resume(): void;
   home(): void;
   continueCampaign(levelId: string): void;
+  transform(direction: 'previous' | 'next' | 'normal'): void;
   captureKey(handler: (code: string) => void): void;
   captureGamepad(handler: (index: number) => void): void;
   saveChanged(save: GameSave): void;
@@ -25,6 +27,7 @@ export class GameInterface {
   private selectedLevel = 'w01-l01';
   private menuMode: GameMode = 'campaign';
   private inputSource: 'keyboard' | 'gamepad' = 'keyboard';
+  private fallNotice: { until: number; text: string } | null = null;
   private save: GameSave;
   private callbacks: InterfaceCallbacks;
 
@@ -37,6 +40,9 @@ export class GameInterface {
 
   setSave(save: GameSave): void { this.save = save; }
   setInputSource(source: 'keyboard' | 'gamepad'): void { this.inputSource = source; }
+  showFall(penalized: boolean): void {
+    this.fallNotice = { until: performance.now() + 2_200, text: penalized ? 'Caída · +2,5 s' : 'Caída · vuelta al inicio' };
+  }
 
   showMenu(message = '', mode: GameMode = this.menuMode): void {
     this.menuMode = mode;
@@ -134,10 +140,39 @@ export class GameInterface {
     const key = (code: string): string => code.replace(/^Key|^Digit/, '').replace(/^Space$/, 'Espacio').replace(/^Arrow/, '');
     const action = this.inputSource === 'gamepad' ? pad.action === undefined ? 'A' : `botón ${pad.action + 1}` : key(bindings.action ?? 'Space');
     const next = this.inputSource === 'gamepad' ? pad.next === undefined ? 'RB' : `botón ${pad.next + 1}` : key(bindings.next ?? 'KeyE');
+    const previous = this.inputSource === 'gamepad' ? pad.previous === undefined ? 'LB' : `botón ${pad.previous + 1}` : key(bindings.previous ?? 'KeyQ');
+    const options = level?.allowedForms ?? ['normal' as const];
+    const index = options.indexOf(snapshot.form);
+    const timingRisk = snapshot.remainingMs <= 5_000 && snapshot.phase === 'running';
+    const fall = this.fallNotice && performance.now() < this.fallNotice.until && snapshot.phase === 'running' ? this.fallNotice.text : '';
     const firstLevelHint = snapshot.form === 'spring'
       ? `Mantén ${action} para cargar el Resorte. Suelta para saltar y muévete en el aire.`
       : `Pulsa ${action} para un salto corto. Cambia a Resorte con ${next} para alcanzar las repisas.`;
-    const hintText = transformFeedback || (level?.id === 'w01-l01' ? firstLevelHint : level?.tutorial) || '';
+    const hintText = fall || transformFeedback || (level?.id === 'w01-l01' ? firstLevelHint : level?.tutorial) || '';
+    const updateFormControls = (): void => {
+      const strip = this.root.querySelector<HTMLElement>('.form-selector');
+      if (!strip) return;
+      strip.dataset.morphing = String(snapshot.targetForm !== null);
+      strip.style.setProperty('--morph-progress', String(snapshot.morphProgress));
+      for (const [direction, binding, offset] of [['previous', previous, -1], ['next', next, 1]] as const) {
+        const candidate = options[(index + options.length + offset) % options.length]!;
+        const button = strip.querySelector<HTMLButtonElement>(`[data-transform="${direction}"]`)!;
+        const label = FORM_NAMES[candidate];
+        const cooling = (snapshot.cooldownsMs[candidate] ?? 0) > 0;
+        const bindingLabel = button.querySelector('kbd')!;
+        const nameLabel = button.querySelector('span')!;
+        if (bindingLabel.textContent !== binding) bindingLabel.textContent = binding;
+        if (nameLabel.textContent !== label) nameLabel.textContent = label;
+        button.disabled = options.length < 2 || snapshot.phase !== 'running';
+        button.dataset.cooling = String(cooling);
+        button.setAttribute('aria-label', `${direction === 'previous' ? 'Forma anterior' : 'Forma siguiente'} · ${label} · ${binding}`);
+      }
+      const center = strip.querySelector<HTMLElement>('[data-morph-current]')!;
+      const label = snapshot.targetForm ? `→ ${FORM_NAMES[snapshot.targetForm]}` : FORM_NAMES[snapshot.form];
+      if (center.textContent !== label) center.textContent = label;
+      center.setAttribute('aria-label', snapshot.targetForm ? `Cambiando a ${FORM_NAMES[snapshot.targetForm]}` : 'Volver a Natural');
+      if (center instanceof HTMLButtonElement) center.disabled = snapshot.phase !== 'running' || snapshot.form === 'normal';
+    };
     if (this.root.dataset.hudLevel === levelId && this.root.querySelector('.hud')) {
       const timer = this.root.querySelector<HTMLElement>('[data-hud="time"]');
       const title = this.root.querySelector<HTMLElement>('[data-hud="title"]');
@@ -145,14 +180,22 @@ export class GameInterface {
       const charge = this.root.querySelector<HTMLElement>('[data-hud="charge"]');
       const hint = this.root.querySelector<HTMLElement>('[data-hud="hint"]');
       let health = this.root.querySelector<HTMLElement>('[data-hud="health"]');
-      if (timer) timer.textContent = timeText;
+      if (timer) {
+        timer.textContent = timeText;
+        timer.dataset.urgent = String(timingRisk);
+      }
+      this.root.querySelector('.hud-danger')?.setAttribute('data-visible', String(timingRisk || snapshot.simulation.damageFlashMs > 0));
+      updateFormControls();
       if (title) title.textContent = level?.name ?? 'Bosque Bio';
       if (form) form.textContent = `Forma: ${formName}`;
       if (charge) {
         charge.hidden = snapshot.form !== 'spring';
         charge.textContent = `Carga ${Math.round(snapshot.simulation.springCharge * 100 / 0.85)}%`;
       }
-      if (hint && hint.textContent !== hintText) hint.textContent = hintText;
+      if (hint) {
+        if (hint.textContent !== hintText) hint.textContent = hintText;
+        hint.dataset.fall = String(Boolean(fall));
+      }
       if (level?.damageEnabled) {
         if (!health) {
           health = document.createElement('span');
@@ -191,10 +234,18 @@ export class GameInterface {
         <span class="hud-form" data-hud="charge" aria-label="Impulso cargado" ${snapshot.form === 'spring' ? '' : 'hidden'}>Carga ${Math.round(snapshot.simulation.springCharge * 100 / 0.85)}%</span>
         ${level?.damageEnabled ? `<span class="hud-form" data-hud="health" role="meter" aria-label="Salud" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${snapshot.simulation.health}">Salud ${snapshot.simulation.health}%</span>` : ''}
       </div>
+      <div class="hud-danger" aria-hidden="true"></div>
+      <div class="form-selector" aria-label="Transformaciones">
+        <button type="button" data-transform="previous"><kbd></kbd><span></span></button>
+        <button type="button" data-transform="normal" data-morph-current></button>
+        <button type="button" data-transform="next"><span></span><kbd></kbd></button>
+      </div>
       <div class="hud-hint" data-hud="hint"></div>
       ${count ? `<div class="countdown" aria-label="Comienza en ${count}">${count}</div>` : ''}`;
     const countdown = this.root.querySelector<HTMLElement>('.countdown');
     this.root.querySelector<HTMLElement>('.hud-hint')!.textContent = hintText;
+    for (const direction of ['previous', 'normal', 'next'] as const) this.listen(`[data-transform="${direction}"]`, () => this.callbacks.transform(direction));
+    updateFormControls();
     if (countdown && count) countdown.dataset.value = count;
     if (count) this.announce(count);
   }

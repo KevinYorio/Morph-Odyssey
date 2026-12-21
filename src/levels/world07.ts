@@ -17,7 +17,7 @@ export const WORLD_07_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w07-l01', name: 'Corteza vertical', stage: 'learn', unlocksForm: 'grip', allowedForms: ['normal', 'grip'],
     worldWidth: 23, goal: { x: 21, y: 4.5, width: 1.2, height: 9 }, timeLimitMs: 64_000,
-    rankThresholdsMs: { 'S+': 30_000, S: 38_000, A: 46_000, B: 54_000, C: 60_000 },
+    rankThresholdsMs: { 'S+': 32_000, S: 38_000, A: 44_500, B: 51_000, C: 57_500 },
     platforms: [
       { id: 'bark-spine', x: 7, y: 3, width: 1.1, height: 6, material: 'root', grippable: true },
       { id: 'canopy-ridge', x: 11.5, y: 6.6, width: 8, height: 0.7, material: 'living', grippable: true },
@@ -28,8 +28,8 @@ export const WORLD_07_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w07-l02', name: 'Dosel enredado', stage: 'mastery', unlocksForm: null,
     allowedForms: ['normal', 'balloon', 'grip', 'mini'],
-    worldWidth: 31, goal: { x: 29, y: 4, width: 1.2, height: 8 }, timeLimitMs: 82_000,
-    rankThresholdsMs: { 'S+': 34_000, S: 46_000, A: 57_000, B: 67_000, C: 76_000 },
+    worldWidth: 31, goal: { x: 29, y: 4, width: 1.2, height: 8 }, timeLimitMs: 57_000,
+    rankThresholdsMs: { 'S+': 31_000, S: 36_000, A: 41_500, B: 46_500, C: 52_000 },
     platforms: [
       { id: 'canopy-wall-a', x: 8, y: 2.7, width: 1.1, height: 5.4, material: 'root', grippable: true },
       { id: 'canopy-thicket', x: 16, y: 0.98, width: 2.8, height: 0.88, material: 'living', passage: 'mini-slot' },
@@ -44,8 +44,8 @@ export const WORLD_07_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w07-l03', name: 'Selva que cae', stage: 'finale', unlocksForm: null,
     allowedForms: ['normal', 'spring', 'stone', 'balloon', 'grip'],
-    worldWidth: 36, goal: { x: 34, y: 3.3, width: 1.2, height: 5 }, timeLimitMs: 96_000,
-    rankThresholdsMs: { 'S+': 43_000, S: 55_000, A: 67_000, B: 78_000, C: 88_000 },
+    worldWidth: 36, goal: { x: 34, y: 3.3, width: 1.2, height: 5 }, timeLimitMs: 55_500,
+    rankThresholdsMs: { 'S+': 31_500, S: 36_000, A: 41_000, B: 46_000, C: 50_500 },
     platforms: [
       { id: 'collapse-trunk-a', x: 8, y: 2.8, width: 1.2, height: 5.6, material: 'root', grippable: true },
       { id: 'collapse-root-b', x: 17, y: 0.85, width: 1.25, height: 1.7, material: 'living' },

@@ -1,6 +1,13 @@
 import type { FormId } from '../levels/types';
 
 export type TransformResult = 'started' | 'rejected-locked' | 'rejected-cooldown' | 'rejected-space' | 'busy' | 'unchanged';
+export const MORPH_DURATION_MS = 100;
+export const FORM_NAMES: Record<FormId, string> = {
+  normal: 'Natural', spring: 'Resorte', mini: 'Miniatura', sheet: 'Lámina', stone: 'Piedra',
+  liquid: 'Líquido', balloon: 'Globo', grip: 'Garra', rubber: 'Goma', ball: 'Bola', ice: 'Hielo',
+  fire: 'Fuego', glider: 'Planeador', magnet: 'Imán', spark: 'Electricidad', giant: 'Gigante',
+  gas: 'Gas', rope: 'Cuerda', parachute: 'Paracaídas', split: 'División',
+};
 
 export interface FormSpec {
   id: FormId;
@@ -38,7 +45,7 @@ export class TransformationController {
   transitionRemainingMs = 0;
   lastUpdateResult: 'none' | 'applied' | 'rejected-space' = 'none';
   readonly cooldowns = new Map<FormId, number>();
-  readonly transitionDurationMs = 180;
+  readonly transitionDurationMs = MORPH_DURATION_MS;
 
   constructor(readonly allowedForms: FormId[]) {
     if (!allowedForms.includes('normal')) throw new Error('El estado natural debe estar disponible.');

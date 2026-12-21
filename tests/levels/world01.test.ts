@@ -55,7 +55,7 @@ describe('contenido del mundo 1', () => {
     const session = await createSession(WORLD_01_LEVELS[0]!);
     try {
       for (let i = 0; i < 360; i += 1) session.step({ moveX: 0, springHeld: false, springReleased: false });
-      for (let i = 0; i < 90; i += 1) session.step({ moveX: 1, springHeld: false, springReleased: false });
+      for (let i = 0; i < 42; i += 1) session.step({ moveX: 1, springHeld: false, springReleased: false });
       const before = session.simulation.playerBody.translation();
       expect(before.y).toBeLessThan(0.7);
       expect(before.x).toBeGreaterThan(1.2);

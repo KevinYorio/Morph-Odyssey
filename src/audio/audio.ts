@@ -1,6 +1,6 @@
 import { StereoScore } from './score';
 
-export type SoundCue = 'jump' | 'morph' | 'freeze' | 'ignite' | 'glide' | 'magnet' | 'polarity' | 'spark' | 'circuit' | 'giant' | 'gas' | 'rope' | 'parachute' | 'split' | 'invalid' | 'countdown' | 'victory' | 'defeat' | 'ui';
+export type SoundCue = 'jump' | 'morph' | 'freeze' | 'ignite' | 'glide' | 'magnet' | 'polarity' | 'spark' | 'circuit' | 'giant' | 'gas' | 'rope' | 'parachute' | 'split' | 'invalid' | 'countdown' | 'warning' | 'damage' | 'victory' | 'defeat' | 'ui';
 
 export interface AudioLevels {
   master: number;
@@ -112,6 +112,12 @@ export class AudioEngine {
       this.sweep(180, 110, 0.15, now, 'square', 0.045);
     } else if (cue === 'countdown') {
       this.sweep(480, 620, 0.095, now, 'sine', 0.07);
+    } else if (cue === 'warning') {
+      this.sweep(220, 151, .12, now, 'triangle', .085);
+      this.sweep(198, 122, .10, now + .17, 'sine', .053);
+    } else if (cue === 'damage') {
+      this.sweep(129, 49, .18, now, 'triangle', .12);
+      this.sweep(475, 201, .24, now, 'sine', .105, this.voice);
     } else if (cue === 'victory') {
       [392, 523.25, 659.25].forEach((frequency, index) => this.scheduleTone(frequency, now + index * 0.11, 0.42, 'triangle', this.effects!, 0.1));
     } else if (cue === 'defeat') {
@@ -122,6 +128,7 @@ export class AudioEngine {
   }
 
   dispose(): void {
+    this.score?.dispose();
     if (this.context && this.context.state !== 'closed') void this.context.close();
     this.context = null;
     this.score = null;

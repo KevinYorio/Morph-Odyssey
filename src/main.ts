@@ -36,8 +36,10 @@ let previousTemplateId: string | undefined;
 let selectedLevelId = 'w01-l01';
 let lastSnapshot: ReturnType<GameSession['snapshot']> | null = null;
 let pendingPhysicsAction: Pick<InputFrame, 'actionPressed' | 'springReleased' | 'transform'> | null = null;
+let hudTransform: InputFrame['transform'];
 let previousPhase: SessionPhase | null = null;
 let previousCountdown = 3;
+let previousWarning = 0;
 let handledEnd = false;
 let fpsFrames = 0;
 let fpsElapsed = 0;
@@ -55,6 +57,7 @@ const ui = new GameInterface(interfaceRoot, announcer, save, {
   resume: () => resumeGame(),
   home: () => returnHome(),
   continueCampaign: (id) => { void launchLevel(id, 'campaign'); },
+  transform: (direction) => { if (session?.phase === 'running') hudTransform = direction; },
   captureKey: (handler) => inputs.captureNextKey(handler),
   captureGamepad: (handler) => inputs.captureNextGamepad(handler),
   saveChanged: (next) => {
@@ -100,6 +103,7 @@ async function launchLevel(id: string, mode: GameMode = 'campaign', levelOverrid
   oldSession?.simulation.dispose();
   lastSnapshot = null;
   pendingPhysicsAction = null;
+  hudTransform = undefined;
   interfaceRoot.innerHTML = '<section class="screen"><div class="panel"><p class="eyebrow">Preparando el camino</p><h2>El bosque despierta…</h2></div></section>';
   await audio.unlock().catch(() => undefined);
   try {
@@ -107,6 +111,7 @@ async function launchLevel(id: string, mode: GameMode = 'campaign', levelOverrid
     renderer.setLevel(level);
     previousPhase = null;
     previousCountdown = 3;
+    previousWarning = 0;
     ui.announce(countdownMs > 0 ? `${level.name}. Cuenta regresiva, tres.` : `${level.name}. Continúa; la marea se acerca.`);
     lastSnapshot = session.snapshot();
     ui.showHud(lastSnapshot, id, level, mode === 'endless' ? endlessElapsedMs : undefined);
@@ -233,7 +238,7 @@ function togglePause(): void {
 }
 
 function handleUiInput(frame: InputFrame): void {
-  if (!frame.uiActions.length) return;
+  if (!frame.uiActions.length || session?.phase === 'running' || session?.phase === 'countdown') return;
   const buttons = [...interfaceRoot.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
   if (!buttons.length) return;
   const focused = buttons.indexOf(document.activeElement as HTMLButtonElement);
@@ -278,15 +283,18 @@ function frame(now: number): void {
         actionPressed: input.actionPressed || pendingPhysicsAction?.actionPressed === true,
         springReleased: input.springReleased || pendingPhysicsAction?.springReleased === true,
         ...(pendingPhysicsAction?.transform ? { transform: pendingPhysicsAction.transform } : {}),
+        ...(hudTransform ? { transform: hudTransform } : {}),
         ...(input.transform ? { transform: input.transform } : {}),
       };
       pendingPhysicsAction = null;
+      hudTransform = undefined;
       let steps = 0;
       while (accumulator >= FIXED_DT && steps < 16 && session) {
         const before = session.phase;
         const formBeforeStep = session.transformations.current;
         const polarityBeforeStep = lastSnapshot?.simulation.magneticPolarity ?? 1;
         const circuitBeforeStep = lastSnapshot?.simulation.circuitActive ?? false;
+        const healthBeforeStep = lastSnapshot?.simulation.health ?? 100;
         const clockDeltaMs = Math.min(FIXED_DT * 1000, pendingClockMs);
         lastSnapshot = session.step(frameInput, FIXED_DT, clockDeltaMs);
         if (frameInput.transform && lastSnapshot.transformResult === 'started') {
@@ -298,11 +306,19 @@ function frame(now: number): void {
           inputs.vibrate(45, 0.32);
         }
         if (!circuitBeforeStep && lastSnapshot.simulation.circuitActive) audio.play('circuit');
+        if (lastSnapshot.simulation.health < healthBeforeStep || (before === 'running' && lastSnapshot.phase === 'countdown')) {
+          audio.play('damage');
+          inputs.vibrate(85, .6);
+        }
         if (before === 'running' && session.simulation.launched) {
           audio.play('jump');
           inputs.vibrate(65, formBeforeStep === 'spring' ? 0.52 : 0.25);
         }
-        if (lastSnapshot.simulation.safeReturn) ui.announce('Morphling volvió al último lugar seguro.');
+        if (lastSnapshot.simulation.safeReturn) {
+          ui.announce(activeMode === 'campaign' || activeMode === 'timeTrial' ? 'Caída. Se añadieron dos segundos y medio.' : 'Morphling volvió al inicio del tramo.');
+          ui.showFall(activeMode === 'campaign' || activeMode === 'timeTrial');
+          audio.play('invalid');
+        }
         if (before === 'countdown' && lastSnapshot.phase === 'running') audio.play('countdown');
         accumulator -= FIXED_DT;
         pendingClockMs -= clockDeltaMs;
@@ -316,6 +332,10 @@ function frame(now: number): void {
           const countdown = Math.max(1, Math.ceil(lastSnapshot.countdownMs / 1000));
           if (countdown !== previousCountdown) { previousCountdown = countdown; audio.play('countdown'); }
         }
+        const warning = lastSnapshot.phase === 'running' && lastSnapshot.remainingMs <= 5_000
+          ? Math.max(1, Math.ceil(lastSnapshot.remainingMs / 1000)) : 0;
+        if (warning > 0 && warning !== previousWarning) audio.play('warning');
+        previousWarning = warning;
         if (lastSnapshot.phase !== previousPhase || lastSnapshot.phase === 'running') ui.showHud(lastSnapshot, selectedLevelId, activeLevel ?? undefined, activeMode === 'endless' ? endlessElapsedMs + session.elapsedMs : undefined);
         previousPhase = lastSnapshot.phase;
       }
@@ -332,7 +352,8 @@ function frame(now: number): void {
 
   handleSessionEnd();
 
-  renderer.render(lastSnapshot?.simulation ?? null, session?.transformations.current ?? 'normal', renderSeconds);
+  renderer.render(lastSnapshot?.simulation ?? null, session?.transformations.current ?? 'normal', renderSeconds,
+    lastSnapshot?.targetForm ?? null, lastSnapshot?.morphProgress ?? 1);
   audio.update(activeLevel?.worldId ?? 'menu', !document.hidden && (!session || session.phase === 'running' || session.phase === 'countdown'));
   frameRequest = window.requestAnimationFrame(frame);
 }

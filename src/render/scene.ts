@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { backdropFor, morphlingPortrait, springPortrait } from './art';
+import { backdropFor } from './art';
+import { CreatureRig } from './creature';
+import { isCompactPassage, POCKET_DEPTH, pocketThroat } from '../levels/passages';
+import { detailSurface, facadeCanopy, facadeUrls, terrainFacade, terrainFamily, terrainProfile, type Facade } from './terrain';
 import barkTexture from '../art/bark.webp';
 import mossTexture from '../art/moss.webp';
 import basaltTexture from '../art/basalt.webp';
@@ -90,10 +93,8 @@ export class SceneRenderer {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.OrthographicCamera(-9, 9, 5.1, -3.4, 0.1, 100);
   readonly actor = new THREE.Group();
-  private readonly creatureArt = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({
-    transparent: true, alphaTest: 0.035, fog: false, toneMapped: false, side: THREE.DoubleSide,
-  }));
-  private readonly portraits = new Map<FormId, THREE.Texture>();
+  private readonly creature = new CreatureRig();
+  private readonly facadeMaps = new Map<Facade, THREE.Texture>();
   private readonly terrain = {
     bark: terrainMap(barkTexture), moss: terrainMap(mossTexture),
     basalt: terrainMap(basaltTexture), alloy: terrainMap(alloyTexture),
@@ -128,25 +129,25 @@ export class SceneRenderer {
   private readonly pupilMaterial = new THREE.MeshStandardMaterial({ color: '#15332a', roughness: 0.25 });
   private readonly actorTextures: Record<FormId, THREE.DataTexture> = {
     normal: speckleTexture(707, [52, 220, 112]),
-    spring: speckleTexture(708, [247, 188, 77]),
+    spring: speckleTexture(708, [133, 220, 92]),
     mini: speckleTexture(709, [112, 224, 159]),
-    sheet: speckleTexture(710, [102, 205, 228]),
-    stone: speckleTexture(711, [166, 159, 148]),
+    sheet: speckleTexture(710, [112, 205, 144]),
+    stone: speckleTexture(711, [82, 133, 95]),
     liquid: speckleTexture(712, [63, 211, 183]),
-    balloon: speckleTexture(713, [240, 204, 113]),
+    balloon: speckleTexture(713, [135, 209, 103]),
     grip: speckleTexture(714, [171, 207, 115]),
-    rubber: speckleTexture(715, [242, 110, 169]),
-    ball: speckleTexture(716, [232, 157, 83]),
-    ice: speckleTexture(717, [134, 219, 246]),
-    fire: speckleTexture(718, [244, 99, 55]),
+    rubber: speckleTexture(715, [115, 216, 102]),
+    ball: speckleTexture(716, [68, 204, 107]),
+    ice: speckleTexture(717, [137, 222, 185]),
+    fire: speckleTexture(718, [158, 234, 90]),
     glider: speckleTexture(719, [131, 220, 185]),
-    magnet: speckleTexture(720, [163, 178, 205]),
+    magnet: speckleTexture(720, [77, 160, 125]),
     spark: speckleTexture(721, [177, 250, 130]),
-    giant: speckleTexture(722, [185, 146, 112]),
+    giant: speckleTexture(722, [101, 164, 89]),
     gas: speckleTexture(723, [123, 224, 160]),
     rope: speckleTexture(724, [169, 216, 146]),
-    parachute: speckleTexture(725, [216, 188, 116]),
-    split: speckleTexture(726, [179, 158, 247]),
+    parachute: speckleTexture(725, [140, 193, 110]),
+    split: speckleTexture(726, [132, 219, 143]),
   };
   private readonly movingMeshes = new Map<string, THREE.Object3D>();
   private readonly frozenSurfaceMeshes = new Map<string, THREE.Mesh>();
@@ -200,17 +201,7 @@ export class SceneRenderer {
     lilac.position.set(-6, 5, -2);
     this.scene.add(lilac);
     this.scene.add(this.levelRoot);
-    this.actor.add(this.creatureArt);
-    this.creatureArt.visible = false;
-    const portraitLoader = new THREE.TextureLoader();
-    const addPortrait = (form: FormId, url: string): void => {
-      portraitLoader.load(url, (texture) => {
-        texture.colorSpace = THREE.SRGBColorSpace;
-        this.portraits.set(form, texture);
-      });
-    };
-    addPortrait('normal', morphlingPortrait);
-    addPortrait('spring', springPortrait);
+    this.scene.add(this.creature.root);
 
     this.actorMaterial = new THREE.MeshPhysicalMaterial({
       color: '#ffffff', map: this.actorTextures.normal, roughness: 0.23,
@@ -259,7 +250,7 @@ export class SceneRenderer {
     this.gliderWings.visible = false;
     this.actor.add(this.gliderWings);
     this.parachuteCanopy.position.set(0, 0.67, 0.12);
-    const canopyColors = ['#ff835e', '#ffd26d', '#6fd6cf', '#fa7089', '#ffd26d', '#6fd6cf'];
+    const canopyColors = ['#4e973d', '#a5c969', '#68ad70', '#377757', '#9bc16a', '#529770'];
     const canopySegments = 6;
     for (let segment = 0; segment < canopySegments; segment += 1) {
       const startAngle = Math.PI - segment * Math.PI / canopySegments;
@@ -270,7 +261,7 @@ export class SceneRenderer {
       canopyShape.lineTo(Math.cos(startAngle) * 0.78, Math.sin(startAngle) * 0.43);
       canopyShape.quadraticCurveTo(Math.cos(midAngle) * 0.82, Math.sin(midAngle) * 0.47, Math.cos(endAngle) * 0.78, Math.sin(endAngle) * 0.43);
       canopyShape.closePath();
-      const panelColor = canopyColors[segment] ?? '#ff835e';
+      const panelColor = canopyColors[segment] ?? '#68ad70';
       const panel = new THREE.Mesh(new THREE.ShapeGeometry(canopyShape), new THREE.MeshStandardMaterial({ color: panelColor, emissive: panelColor, emissiveIntensity: 0.12, roughness: 0.58, side: THREE.DoubleSide }));
       panel.position.z = 0.04 + segment * 0.001;
       this.parachuteCanopy.add(panel);
@@ -293,7 +284,8 @@ export class SceneRenderer {
       const material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, metalness: 0.3, roughness: 0.36 });
       const shaft = makeMesh(new THREE.BoxGeometry(0.09, 0.32, 0.07), material, new THREE.Vector3(x, 0.31, 0));
       const bar = makeMesh(new THREE.BoxGeometry(0.26, 0.085, 0.07), material, new THREE.Vector3(x, 0.31, 0));
-      mark.add(shaft, bar);
+      if (positive) mark.add(shaft);
+      mark.add(bar);
       return mark;
     };
     this.magnetPoles.add(makePolarityMark(true, -0.28), makePolarityMark(false, 0.28));
@@ -334,7 +326,7 @@ export class SceneRenderer {
     this.gasCloud.visible = false;
     this.actor.add(this.gasCloud);
     const ropeGeometry = new THREE.BufferGeometry();
-    ropeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
+    ropeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(36), 3));
     this.ropeLine = new THREE.Line(ropeGeometry, new THREE.LineBasicMaterial({ color: '#c9f6a1', transparent: true, opacity: 0.94, depthTest: false }));
     this.ropeLine.visible = false;
     this.ropeLine.renderOrder = 10;
@@ -380,6 +372,8 @@ export class SceneRenderer {
 
   setLevel(level: LevelDefinition): void {
     this.clearLevel();
+    this.creature.reset();
+    this.creature.load(level.allowedForms);
     this.level = level;
     if (level.environmentalFront) {
       const front = new THREE.Group();
@@ -432,6 +426,7 @@ export class SceneRenderer {
     this.porousFilterMeshes.clear();
     this.ropeAnchorMeshes.clear();
     const random = seeded(level.seed);
+    const family = terrainFamily(level.biome);
     const forestSurface = level.biome === 'bio-forest' || marsh || jungle || organic;
     const metalSurface = laboratory || city || magnetic;
     const rockTint = this.scene.fog.color.clone().lerp(new THREE.Color('#d2c5ae'), .82);
@@ -681,12 +676,45 @@ export class SceneRenderer {
 
     for (const platform of level.platforms) {
       const material = platform.material === 'root' ? texturedRoot : platform.material === 'moss' ? texturedMoss : glow;
-      const mesh = boxFor(platform, material);
-      this.levelRoot.add(mesh);
-      const topper = makeMesh(new RoundedBoxGeometry(platform.width, 0.1, 0.94, 2, .042), platform.material === 'living' ? glow : texturedMoss, new THREE.Vector3(platform.x, platform.y + platform.height / 2 - 0.04, 0.035));
-      terrainUV(mesh.geometry);
+      const roof = platform.passage !== undefined;
+      const facadeType = terrainFacade(family, level.biome, platform.material);
+      const facade = (roof || (platform.height > .48 && platform.width / platform.height < 4.2)) && !platform.grippable
+        ? this.facadeTexture(facadeType) : undefined;
+      if (facade) {
+        const artHeight = platform.height / (1 - facadeCanopy[facadeType]);
+        const face = makeMesh(new THREE.PlaneGeometry(platform.width * 1.12, artHeight), new THREE.MeshBasicMaterial({
+          map: facade, alphaTest: .32, color: '#eaf0dc', side: THREE.DoubleSide, fog: true,
+        }), new THREE.Vector3(platform.x, platform.y + (roof ? -1 : 1) * ((artHeight - platform.height) / 2 - .019), roof ? .36 : .58));
+        face.scale.x = Math.floor(platform.x) % 2 === 0 ? -1 : 1;
+        if (roof) face.scale.y = -1;
+        this.levelRoot.add(face);
+      } else {
+        const mesh = makeMesh(terrainProfile(platform, family, roof), material, new THREE.Vector3(platform.x, platform.y, 0));
+        terrainUV(mesh.geometry);
+        this.levelRoot.add(mesh);
+        this.levelRoot.add(detailSurface(platform, family, mossMaterial.color, level.seed + Math.round(platform.x * 70)));
+      }
+      const crown = { ...platform, width: platform.width * .94, height: .11 };
+      const topper = makeMesh(terrainProfile(crown, family, false), platform.material === 'living' ? glow : texturedMoss, new THREE.Vector3(platform.x, platform.y + platform.height / 2 - 0.055, .018));
       terrainUV(topper.geometry);
       this.levelRoot.add(topper);
+      if (isCompactPassage(platform)) {
+        const throat = pocketThroat(platform);
+        for (const side of [-1, 1]) {
+          const flank = makeMesh(terrainProfile(throat, 'facets', false), texturedMoss,
+            new THREE.Vector3(throat.x + side * .12, throat.y, side * (POCKET_DEPTH / 2 + .13)),
+            new THREE.Vector3(.88, 1, .33));
+          terrainUV(flank.geometry);
+          this.levelRoot.add(flank);
+        }
+        const marker = makeMesh(new THREE.TorusGeometry(.16, .021, 6, 22),
+          new THREE.MeshBasicMaterial({ color: '#def6a6' }), new THREE.Vector3(throat.x, throat.y + .02, .08));
+        this.levelRoot.add(marker);
+      } else if (platform.passage === 'flat-slot') {
+        const mark = new THREE.MeshBasicMaterial({ color: '#aed6da' });
+        this.levelRoot.add(makeMesh(new RoundedBoxGeometry(Math.min(.52, platform.width * .4), .043, .037, 2, .013), mark,
+          new THREE.Vector3(platform.x, platform.y - platform.height / 2 + .055, .47)));
+      }
       if (platform.grippable) {
         const gripMaterial = new THREE.MeshBasicMaterial({ color: glacier ? '#c4f0ff' : '#b6f779' });
         for (let index = 0; index < 3; index += 1) {
@@ -704,7 +732,7 @@ export class SceneRenderer {
           this.levelRoot.add(mark);
         }
       }
-      if (forestSurface) {
+      if (forestSurface && !facade) {
         for (let index = 0; index < Math.min(12, Math.ceil(platform.width * 4)); index += 1) {
           const frond = makeMesh(new THREE.SphereGeometry(.1, 7, 5), mossMaterial, new THREE.Vector3(
             platform.x - platform.width / 2 + random() * platform.width, platform.y + platform.height / 2, .42 + random() * .09,
@@ -750,12 +778,17 @@ export class SceneRenderer {
     }
 
     for (const gate of level.timedGates) {
-      const gateMesh = boxFor(gate, new THREE.MeshPhysicalMaterial({ color: '#c1fff1', transparent: true, opacity: 0.86, transmission: 0.26, emissive: '#42eabd', emissiveIntensity: 0.8, roughness: 0.12 }), 0.25);
+      const gateMesh = makeMesh(terrainProfile(gate, family, false), new THREE.MeshPhysicalMaterial({
+        color: '#729a66', map: texturedRoot.map, emissive: '#65dd9d', emissiveIntensity: .35, roughness: .31,
+      }), new THREE.Vector3(gate.x, gate.y, .25));
+      gateMesh.userData.closedY = gate.y;
+      gateMesh.userData.span = gate.height;
+      terrainUV(gateMesh.geometry);
       this.gateMeshes.set(gate.id, gateMesh);
       this.levelRoot.add(gateMesh);
       for (let y = gate.y - gate.height / 2 + 0.25; y < gate.y + gate.height / 2; y += 0.6) {
-        const mark = makeMesh(new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: '#d6fff3' }), new THREE.Vector3(gate.x, y, 0.76));
-        this.levelRoot.add(mark);
+        const mark = makeMesh(new THREE.OctahedronGeometry(.105), new THREE.MeshBasicMaterial({ color: '#d6fff3' }), new THREE.Vector3(0, y - gate.y, .51));
+        gateMesh.add(mark);
       }
     }
 
@@ -780,7 +813,9 @@ export class SceneRenderer {
     for (const hazard of level.hazards ?? []) {
       const color = hazard.kind === 'heat' ? '#ff763f' : hazard.kind === 'water' ? '#37bde0' : hazard.kind === 'corrosive' ? '#c5e346' : glacier ? '#b8efff' : '#fa525e';
       const hazardMaterial = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.48 });
-      this.levelRoot.add(boxFor(hazard, hazardMaterial, 0.3));
+      const danger = makeMesh(terrainProfile(hazard, hazard.kind === 'water' ? 'membrane' : 'facets', false),
+        hazardMaterial, new THREE.Vector3(hazard.x, hazard.y, .24));
+      this.levelRoot.add(danger);
     }
 
     this.addAtmosphere(level.worldWidth, random);
@@ -800,11 +835,12 @@ export class SceneRenderer {
 
   clearStage(): void {
     this.clearLevel();
+    this.creature.reset();
     this.level = null;
     this.backdrop?.removeAttribute('data-biome');
   }
 
-  render(snapshot: PlayerSnapshot | null, form: FormId, dt: number): void {
+  render(snapshot: PlayerSnapshot | null, form: FormId, dt: number, target: FormId | null = null, progress = 1): void {
     if (!this.level) return;
     this.time += dt;
     if (this.atmosphere) this.atmosphere.material.uniforms['uTime']!.value = this.reducedMotion ? 0 : this.time;
@@ -881,22 +917,18 @@ export class SceneRenderer {
       this.armRight.rotation.z = 0.55 - gait;
       this.legLeft.rotation.z = 0.15 - gait * 1.5;
       this.legRight.rotation.z = -0.15 + gait * 1.5;
-      const portrait = this.portraits.get(form === 'mini' ? 'normal' : form);
-      this.creatureArt.visible = !!portrait;
-      for (const part of [this.eyeLeft, this.eyeRight, this.pupilLeft, this.pupilRight]) part.visible = !portrait;
-      if (portrait) {
-        const spring = form === 'spring';
-        const material = this.creatureArt.material;
-        if (material.map !== portrait) {
-          material.map = portrait;
-          material.needsUpdate = true;
-        }
-        const rise = this.reducedMotion ? 0 : THREE.MathUtils.clamp(snapshot.vy * .013, -.10, .13);
-        const height = (spring ? 1.12 : .79) * (1 + rise + pulse - charge * .28);
-        this.creatureArt.scale.set(this.facing * height * (spring ? .67 : 1.18) * (1 + horizontalStretch), height, 1);
-        this.creatureArt.position.set(0, height / 2 - .375, .018);
-        for (const part of [this.actorBody, this.armLeft, this.armRight, this.legLeft, this.legRight, this.coil]) part.visible = false;
+      const illustrated = this.creature.draw(snapshot, form, dt, target, progress, this.reducedMotion);
+      for (const part of [this.eyeLeft, this.eyeRight, this.pupilLeft, this.pupilRight]) part.visible = !illustrated;
+      if (illustrated) {
+        for (const part of [this.actorBody, this.armLeft, this.armRight, this.legLeft, this.legRight, this.coil, this.iceShell,
+          this.fireShell, this.gasCloud, this.gliderWings, ...this.splitActors]) part.visible = false;
       }
+      const openCanopy = form === 'parachute' && !snapshot.grounded;
+      const canopy = THREE.MathUtils.damp(this.parachuteCanopy.scale.x, openCanopy ? 1 : .3, 19, dt);
+      this.parachuteCanopy.visible = openCanopy || (form === 'parachute' && canopy > .4);
+      this.parachuteCanopy.scale.set(canopy, canopy, 1);
+      this.parachuteCanopy.rotation.z = this.reducedMotion ? 0 : -.15 * snapshot.vx / 3 + Math.sin(this.time * 6) * .048;
+      this.magnetPoles.scale.x = snapshot.magneticPolarity;
       for (const position of snapshot.movingPlatformPositions) {
         const platform = this.movingMeshes.get(position.id);
         const rune = this.movingMeshes.get(`${position.id}:rune`);
@@ -962,19 +994,29 @@ export class SceneRenderer {
       this.ropeLine.visible = ropeAnchor !== undefined;
       if (ropeAnchor) {
         const positions = this.ropeLine.geometry.getAttribute('position') as THREE.BufferAttribute;
-        positions.setXYZ(0, snapshot.x, snapshot.y, 1.12);
-        positions.setXYZ(1, ropeAnchor.x, ropeAnchor.y, 1.12);
+        const distance = Math.hypot(ropeAnchor.x - snapshot.x, ropeAnchor.y - snapshot.y);
+        const slack = Math.min(.55, Math.max(0, (snapshot.ropeLength ?? distance) - distance));
+        for (let i = 0; i < positions.count; i++) {
+          const t = i / (positions.count - 1);
+          positions.setXYZ(i, THREE.MathUtils.lerp(snapshot.x, ropeAnchor.x, t),
+            THREE.MathUtils.lerp(snapshot.y, ropeAnchor.y, t) - Math.sin(t * Math.PI) * slack, 1.12);
+        }
         positions.needsUpdate = true;
         this.ropeLine.geometry.computeBoundingSphere();
       }
       for (const [id, mesh] of this.gateMeshes) {
         const open = snapshot.gateOpen[id] ?? false;
-        (mesh.material as THREE.MeshPhysicalMaterial).opacity = open ? 0.12 : 0.86;
-        mesh.visible = !open;
+        const closing = snapshot.gateClosing[id] ?? false;
+        const material = mesh.material as THREE.MeshPhysicalMaterial;
+        const targetY = mesh.userData.closedY + (open ? mesh.userData.span + .1 : 0);
+        mesh.position.y = this.reducedMotion || !open ? targetY : THREE.MathUtils.damp(mesh.position.y, targetY, 38, dt);
+        material.emissive.set(closing ? '#e8a74d' : open ? '#73caa5' : '#455f36');
+        material.emissiveIntensity = closing ? .83 : .27;
       }
       if (this.portal) this.portal.rotation.z = this.reducedMotion ? 0 : Math.sin(this.time * 0.8) * 0.12;
-      const targetX = Math.max(0, Math.min(this.level.worldWidth, snapshot.x + 4.5));
-      this.cameraX += (targetX - this.cameraX) * Math.min(1, dt * 3.8);
+      const lookAhead = this.reducedMotion ? 3.65 : 3.65 + THREE.MathUtils.clamp(snapshot.vx * .19, -1.8, 1.8);
+      const targetX = Math.max(0, Math.min(this.level.worldWidth, snapshot.x + lookAhead));
+      this.cameraX += (targetX - this.cameraX) * Math.min(1, dt * 5.5);
       const targetY = Math.max(2.2, snapshot.y + 0.45);
       this.cameraY += (targetY - this.cameraY) * Math.min(1, dt * 3.2);
       if (this.backdrop) {
@@ -982,7 +1024,7 @@ export class SceneRenderer {
         this.backdrop.style.setProperty('--landscape-x', `${parallax.toFixed(2)}%`);
       }
     } else {
-      this.creatureArt.visible = false;
+      this.creature.reset();
       for (const part of [this.eyeLeft, this.eyeRight, this.pupilLeft, this.pupilRight]) part.visible = true;
       if (this.actorMaterial.map !== this.actorTextures.normal) {
         this.actorMaterial.map = this.actorTextures.normal;
@@ -1022,9 +1064,8 @@ export class SceneRenderer {
   dispose(): void {
     window.removeEventListener('resize', this.onResize);
     this.clearLevel();
-    this.creatureArt.geometry.dispose();
-    this.creatureArt.material.dispose();
-    for (const portrait of this.portraits.values()) portrait.dispose();
+    this.creature.dispose();
+    for (const texture of this.facadeMaps.values()) texture.dispose();
     for (const map of Object.values(this.terrain)) map.dispose();
     this.renderer.dispose();
     this.iceShell.geometry.dispose();
@@ -1072,6 +1113,17 @@ export class SceneRenderer {
     this.ropeLine.geometry.dispose();
     (this.ropeLine.material as THREE.Material).dispose();
     for (const texture of Object.values(this.actorTextures)) texture.dispose();
+  }
+
+  private facadeTexture(facade: Facade): THREE.Texture | undefined {
+    const cached = this.facadeMaps.get(facade);
+    if (cached) return cached;
+    const url = facadeUrls[`../art/terrain/${facade}.webp`];
+    if (!url) return undefined;
+    const texture = new THREE.TextureLoader().load(url);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    this.facadeMaps.set(facade, texture);
+    return texture;
   }
 
   private addAtmosphere(width: number, random: () => number): void {

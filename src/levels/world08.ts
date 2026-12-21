@@ -15,8 +15,8 @@ const base = {
 export const WORLD_08_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w08-l01', name: 'Rebote urbano', stage: 'learn', unlocksForm: 'rubber', allowedForms: ['normal', 'rubber'],
-    worldWidth: 24, goal: { x: 22, y: 2.4, width: 1.2, height: 7 }, timeLimitMs: 68_000,
-    rankThresholdsMs: { 'S+': 20_000, S: 30_000, A: 41_000, B: 52_000, C: 62_000 },
+    worldWidth: 24, goal: { x: 22, y: 2.4, width: 1.2, height: 7 }, timeLimitMs: 48_500,
+    rankThresholdsMs: { 'S+': 22_000, S: 27_000, A: 32_500, B: 38_000, C: 43_000 },
     platforms: [
       { id: 'first-bounce-lane', x: 3.5, y: 0.34, width: 6.2, height: 0.68, material: 'living', elastic: true },
       { id: 'traffic-block', x: 10.3, y: 1.2, width: 1.3, height: 0.8, material: 'root' },
@@ -31,7 +31,7 @@ export const WORLD_08_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w08-l02', name: 'Azoteas', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'rubber', 'grip'],
     worldWidth: 29, goal: { x: 27, y: 3.4, width: 1.2, height: 8 }, timeLimitMs: 82_000,
-    rankThresholdsMs: { 'S+': 44_000, S: 52_000, A: 61_000, B: 70_000, C: 78_000 },
+    rankThresholdsMs: { 'S+': 45_500, S: 52_500, A: 60_000, B: 67_500, C: 74_500 },
     platforms: [
       { id: 'roof-launch', x: 3.3, y: 0.38, width: 5.4, height: 0.76, material: 'living', elastic: true },
       { id: 'antenna-wall', x: 11, y: 2.7, width: 1, height: 5.4, material: 'root', grippable: true },
@@ -47,8 +47,8 @@ export const WORLD_08_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w08-l03', name: 'Reloj de la ciudad', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'rubber', 'stone', 'sheet'],
-    worldWidth: 34, goal: { x: 32, y: 2.4, width: 1.2, height: 8 }, timeLimitMs: 94_000,
-    rankThresholdsMs: { 'S+': 33_000, S: 47_000, A: 61_000, B: 75_000, C: 87_000 },
+    worldWidth: 34, goal: { x: 32, y: 2.4, width: 1.2, height: 8 }, timeLimitMs: 49_000,
+    rankThresholdsMs: { 'S+': 30_500, S: 34_000, A: 38_000, B: 42_000, C: 46_000 },
     platforms: [
       { id: 'clockwork-pad-a', x: 4, y: 0.32, width: 5.8, height: 0.64, material: 'living', elastic: true },
       { id: 'clockwork-block', x: 9, y: 1.2, width: 0.8, height: 0.8, material: 'root' },

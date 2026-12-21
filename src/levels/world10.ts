@@ -19,8 +19,8 @@ const base = {
 export const WORLD_10_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w10-l01', name: 'Lago inmóvil', stage: 'learn', unlocksForm: 'ice', allowedForms: ['normal', 'ice'],
-    worldWidth: 23, goal: { x: 20.6, y: 1.05, width: 0.9, height: 2.1 }, timeLimitMs: 62_000,
-    rankThresholdsMs: { 'S+': 17_000, S: 28_000, A: 39_000, B: 50_000, C: 57_000 },
+    worldWidth: 23, goal: { x: 20.6, y: 1.05, width: 0.9, height: 2.1 }, timeLimitMs: 19_000,
+    rankThresholdsMs: { 'S+': 5_500, S: 8_000, A: 11_000, B: 13_500, C: 16_500 },
     gaps: [{ startX: 6, endX: 12.4 }],
     wetSurfaces: [{ id: 'still-lake', x: 9.2, y: -0.06, width: 6.8, height: 0.12 }],
     tutorial: 'Hielo solidifica el lago mientras está activo. Deslízate con poca fricción y empieza a frenar antes de llegar a tierra.',
@@ -28,8 +28,8 @@ export const WORLD_10_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w10-l02', name: 'Puentes congelados', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'ice', 'spring', 'grip'],
-    worldWidth: 31, goal: { x: 29, y: 1.05, width: 0.9, height: 2.1 }, timeLimitMs: 78_000,
-    rankThresholdsMs: { 'S+': 28_000, S: 40_000, A: 53_000, B: 65_000, C: 73_000 },
+    worldWidth: 31, goal: { x: 29, y: 1.05, width: 0.9, height: 2.1 }, timeLimitMs: 44_000,
+    rankThresholdsMs: { 'S+': 23_500, S: 27_500, A: 31_500, B: 36_000, C: 40_000 },
     gaps: [{ startX: 6, endX: 8.5 }, { startX: 16, endX: 18.2 }],
     wetSurfaces: [
       { id: 'first-glacier-span', x: 7.25, y: -0.06, width: 2.9, height: 0.12 },
@@ -44,8 +44,8 @@ export const WORLD_10_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w10-l03', name: 'Quebradura boreal', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'ice', 'stone', 'liquid', 'ball'],
-    worldWidth: 35, goal: { x: 33, y: 2.2, width: 1.1, height: 6 }, timeLimitMs: 92_000,
-    rankThresholdsMs: { 'S+': 32_000, S: 46_000, A: 60_000, B: 73_000, C: 84_000 },
+    worldWidth: 35, goal: { x: 33, y: 2.2, width: 1.1, height: 6 }, timeLimitMs: 26_500,
+    rankThresholdsMs: { 'S+': 14_000, S: 16_500, A: 19_000, B: 21_500, C: 24_000 },
     gaps: [{ startX: 7, endX: 9.8 }, { startX: 22, endX: 24.5 }],
     wetSurfaces: [
       { id: 'fracture-lake', x: 8.4, y: -0.06, width: 3.2, height: 0.12 },

@@ -19,8 +19,8 @@ const base = {
 export const WORLD_09_LEVELS: LevelDefinition[] = [
   {
     ...base, id: 'w09-l01', name: 'Duna veloz', stage: 'learn', unlocksForm: 'ball', allowedForms: ['normal', 'ball'],
-    worldWidth: 24, goal: { x: 22, y: 2.5, width: 1.2, height: 7 }, timeLimitMs: 64_000,
-    rankThresholdsMs: { 'S+': 18_000, S: 29_000, A: 40_000, B: 51_000, C: 59_000 },
+    worldWidth: 24, goal: { x: 22, y: 2.5, width: 1.2, height: 7 }, timeLimitMs: 22_000,
+    rankThresholdsMs: { 'S+': 8_500, S: 11_000, A: 14_000, B: 16_500, C: 19_500 },
     ramps: [
       { id: 'windward-dune', x: 7, y: 0.9, width: 8, height: 1.8, direction: 'up-right', material: 'moss' },
       { id: 'sweeping-drop', x: 14, y: 0.9, width: 6, height: 1.8, direction: 'down-right', material: 'living' },
@@ -31,8 +31,8 @@ export const WORLD_09_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w09-l02', name: 'Túneles de arena', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'ball', 'mini', 'sheet'],
-    worldWidth: 31, goal: { x: 29, y: 2, width: 1.2, height: 7 }, timeLimitMs: 82_000,
-    rankThresholdsMs: { 'S+': 34_000, S: 46_000, A: 57_000, B: 67_000, C: 76_000 },
+    worldWidth: 31, goal: { x: 29, y: 2, width: 1.2, height: 7 }, timeLimitMs: 21_500,
+    rankThresholdsMs: { 'S+': 10_500, S: 12_500, A: 15_000, B: 17_000, C: 19_500 },
     ramps: [
       { id: 'tunnel-entry-ramp', x: 7.5, y: 0.8, width: 7, height: 1.6, direction: 'up-right', material: 'moss' },
       { id: 'tunnel-exit-ramp', x: 27, y: 0.85, width: 7, height: 1.7, direction: 'up-right', material: 'living' },
@@ -46,8 +46,8 @@ export const WORLD_09_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w09-l03', name: 'Frente de arena', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'ball', 'spring', 'rubber'],
-    worldWidth: 34, goal: { x: 32, y: 2.3, width: 1.2, height: 7 }, timeLimitMs: 94_000,
-    rankThresholdsMs: { 'S+': 37_000, S: 51_000, A: 65_000, B: 78_000, C: 88_000 },
+    worldWidth: 34, goal: { x: 32, y: 2.3, width: 1.2, height: 7 }, timeLimitMs: 67_000,
+    rankThresholdsMs: { 'S+': 38_500, S: 44_000, A: 50_000, B: 55_500, C: 61_500 },
     ramps: [
       { id: 'front-ridge-a', x: 7.5, y: 0.9, width: 8, height: 1.8, direction: 'up-right', material: 'moss' },
       { id: 'front-ridge-b', x: 15.5, y: 0.9, width: 8, height: 1.8, direction: 'down-right', material: 'living' },

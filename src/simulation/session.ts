@@ -6,6 +6,7 @@ import { FIXED_DT, LevelSimulation, type SimulationInput } from './levelSimulati
 
 export type GameMode = 'campaign' | 'timeTrial' | 'training' | 'endless';
 export type SessionPhase = 'countdown' | 'running' | 'paused' | 'won' | 'timeout' | 'invalid' | 'gameover' | 'segmentComplete';
+export const FALL_PENALTY_MS = 2_500;
 
 export interface SessionInput extends SimulationInput {
   transform?: 'previous' | 'next' | 'normal';
@@ -20,6 +21,9 @@ export interface SessionSnapshot {
   remainingMs: number;
   rank: Rank | null;
   form: FormId;
+  targetForm: FormId | null;
+  morphProgress: number;
+  cooldownsMs: Partial<Record<FormId, number>>;
   transformResult: TransformResult | null;
   invalidReason: string | null;
   formsUsed: FormId[];
@@ -80,7 +84,8 @@ export class GameSession {
       this.transformResult = null;
       return this.snapshot();
     }
-    const nextElapsedMs = this.elapsedMs + clockDeltaMs;
+    const penalizedFall = state.safeReturn && (this.mode === 'campaign' || this.mode === 'timeTrial');
+    const nextElapsedMs = this.elapsedMs + clockDeltaMs + (penalizedFall ? FALL_PENALTY_MS : 0);
     if (this.mode === 'training') {
       this.elapsedMs = nextElapsedMs;
       if (state.goal) this.phase = 'won';
@@ -128,6 +133,9 @@ export class GameSession {
       remainingMs: this.mode === 'training' || this.mode === 'endless' ? Number.POSITIVE_INFINITY : Math.max(0, this.level.timeLimitMs - this.elapsedMs),
       rank: this.rank(),
       form: this.transformations.current,
+      targetForm: this.transformations.target,
+      morphProgress: this.transformations.target ? 1 - this.transformations.transitionRemainingMs / this.transformations.transitionDurationMs : 1,
+      cooldownsMs: Object.fromEntries(this.transformations.cooldowns),
       transformResult: this.transformResult,
       invalidReason: this.invalidReason,
       formsUsed: [...this.formsUsed],
