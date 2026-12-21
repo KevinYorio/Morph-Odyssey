@@ -16,15 +16,17 @@ export const WORLD_02_LEVELS: LevelDefinition[] = [
   {
     ...base,
     id: 'w02-l01', name: 'Entre esporas', stage: 'learn', unlocksForm: 'mini', allowedForms: ['normal', 'mini'],
-    worldWidth: 22, goal: { x: 20, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 19_000,
-    rankThresholdsMs: { 'S+': 5_000, S: 8_000, A: 10_500, B: 13_500, C: 16_500 },
+    worldWidth: 25, goal: { x: 23, y: 1.05, width: 0.8, height: 2.1 }, timeLimitMs: 28_000,
+    rankThresholdsMs: { 'S+': 14_000, S: 17_000, A: 20_500, B: 23_500, C: 26_000 },
+    gaps: [],
     platforms: [
       { id: 'spore-roof-a', x: 5.2, y: 1.18, width: 3.2, height: 1.2, material: 'moss', passage: 'low-ceiling' },
-      { id: 'spore-roof-b', x: 11.1, y: 1.18, width: 3.6, height: 1.2, material: 'living', passage: 'low-ceiling' },
+      { id: 'root-ridge', x: 9.7, y: 0.18, width: 0.46, height: 0.36, material: 'root', passage: 'natural-jump' },
+      { id: 'spore-roof-b', x: 13, y: 1.18, width: 3.6, height: 1.2, material: 'living', passage: 'low-ceiling' },
       { id: 'spore-roof-c', x: 16.2, y: 1.18, width: 2.6, height: 1.2, material: 'root', passage: 'low-ceiling' },
     ],
-    timedGates: [], tutorial: 'Pulsa E para hacerte Miniatura. Deslízate bajo los techos bajos y vuelve a Natural al salir.',
-    intendedRoute: ['transform:mini', 'pass:spore-roof-a-underneath', 'pass:spore-roof-b-underneath', 'pass:spore-roof-c-underneath', 'goal'], seed: 404,
+    timedGates: [], tutorial: 'Miniatura atraviesa los techos bajos, pero no puede saltar las grietas. Vuelve a Natural para cruzar cada corte y aléjate del borde antes de encogerte otra vez.',
+    intendedRoute: ['transform:mini', 'pass:spore-roof-a-underneath', 'transform:normal', 'jump:root-ridge', 'transform:mini', 'pass:spore-roof-b-underneath', 'pass:spore-roof-c-underneath', 'goal'], seed: 404,
   },
   {
     ...base,
@@ -56,3 +58,4 @@ export const WORLD_02_LEVELS: LevelDefinition[] = [
     intendedRoute: ['transform:mini', 'pass:micro-roof-a-underneath', 'transform:spring', 'clear:micro-step', 'transform:mini', 'pass:micro-roof-b-underneath', 'wait:spore-door', 'goal'], seed: 606,
   },
 ];
+

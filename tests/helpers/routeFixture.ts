@@ -61,6 +61,7 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
   const movingPositions = new Map<string, number[]>();
   const gap = level.gaps[0];
   const movingDef = level.movingPlatforms[0];
+  let simpleGapIndex = 0;
   let gapStage: 'approach' | 'charge-lift' | 'air-lift' | 'ride' | 'charge-exit' | 'air-exit' | 'complete' = gap && movingDef ? 'approach' : 'complete';
   let movingPlatformLanded = false;
   const debug: string[] = [];
@@ -110,6 +111,7 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
       }
       const targetForm = !target ? session.transformations.current === 'split' && Object.values(state.splitGatesOpen).some(Boolean) ? 'normal' : session.transformations.current
         : target.routeType === 'platform' && target.passage === 'low-ceiling' ? 'mini'
+          : target.routeType === 'platform' && target.passage === 'natural-jump' ? 'normal'
           : target.routeType === 'platform' && target.passage === 'flat-slot' ? 'sheet'
             : target.routeType === 'platform' && target.passage === 'mini-slot' ? 'mini'
               : target.routeType === 'platform' && target.passage === 'liquid-tube' ? 'liquid'
@@ -117,7 +119,8 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
             : target.routeType === 'ice' ? 'ice'
               : target.routeType === 'ice-block' || target.routeType === 'thermal-sensor' || target.routeType === 'thermal-gate' ? 'fire'
                       : target.routeType === 'platform' && target.elastic && level.allowedForms.includes('rubber') ? 'rubber'
-                : target.routeType === 'platform' && target.grippable ? 'grip'
+                : target.routeType === 'platform' && target.grippable && level.allowedForms.includes('grip') ? 'grip'
+                  : target.routeType === 'platform' && target.grippable && level.allowedForms.includes('rubber') ? 'rubber'
                   : target.routeType === 'magnet' ? 'magnet'
                     : target.routeType === 'circuit' || target.routeType === 'circuit-gate' ? 'spark'
                       : target.routeType === 'giant-block' || target.routeType === 'giant-plate' || target.routeType === 'giant-gate' ? 'giant'
@@ -250,8 +253,32 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
         }
       }
 
+      const simpleGap = !movingDef ? level.gaps[simpleGapIndex] : undefined;
+      let simpleGapAction = false;
+      if (simpleGap && !handlingGap) {
+        const preGap = obstacles.filter((obstacle) => obstacle.x + obstacle.width / 2 < simpleGap.startX);
+        if (preGap.every((obstacle) => obstaclesPassed.has(obstacle.id)) && state.x >= simpleGap.startX - 1.5) {
+          const preferred = simpleGap.endX - simpleGap.startX <= 1.65 ? 'normal' : level.allowedForms.includes('balloon') ? 'balloon' : 'normal';
+          if (session.transformations.current !== preferred) {
+            lastSnapshot = session.step({ moveX: 0, springHeld: false, springReleased: false, transform: preferred === 'normal' ? 'normal' : 'next' });
+            if (lastSnapshot.transformResult === 'started') {
+              for (let transition = 0; transition < 23; transition += 1) lastSnapshot = session.step({ moveX: 0, springHeld: false, springReleased: false });
+            }
+            continue;
+          }
+          handlingGap = true;
+          gapMove = state.x >= simpleGap.startX - 1.6 ? 1 : 0;
+          simpleGapAction = gapMove > 0 && state.x >= simpleGap.startX - 1.5 && state.grounded && preferred === 'normal';
+          if (state.x >= simpleGap.endX + .4 && (state.grounded || preferred === 'balloon')) {
+            simpleGapIndex += 1;
+            handlingGap = false;
+            simpleGapAction = false;
+          }
+        }
+      }
+
       if (handlingGap) {
-        lastSnapshot = session.step({ moveX: gapMove, springHeld: gapHeld, springReleased: gapReleased });
+        lastSnapshot = session.step({ moveX: gapMove, springHeld: gapHeld, springReleased: gapReleased, actionPressed: simpleGapAction });
         if (lastSnapshot.phase === 'won' || lastSnapshot.phase === 'timeout') break;
         continue;
       }
@@ -324,7 +351,7 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
         if (springHeld || springReleased) moveX = 1;
       }
 
-      const usingGrip = session.transformations.current === 'grip';
+      const usingGrip = session.transformations.current === 'grip' || session.transformations.current === 'rubber' && target?.routeType === 'platform' && target.grippable === true;
       const targetIsVerticalGrip = target?.routeType === 'platform' && target.grippable && target.height > target.width;
       const targetIsHorizontalGrip = target?.routeType === 'platform' && target.grippable && target.width > target.height;
       const verticalGripStillOverhead = level.platforms.some((platform) => platform.grippable && platform.height > platform.width
@@ -332,14 +359,19 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
         && state.y <= platform.y + platform.height / 2 + PLAYER_RADIUS + 0.12);
       const moveOverHorizontalGrip = targetIsHorizontalGrip && target !== undefined
         && state.y < target.y + target.height / 2 + PLAYER_RADIUS + 0.02;
-      const holdGrip = usingGrip && target?.routeType === 'platform' && target.grippable === true;
+      const holdGrip = usingGrip && target?.routeType === 'platform' && target.grippable === true
+        && !(session.transformations.current === 'rubber' && state.y >= target.y + target.height / 2 + PLAYER_RADIUS * .7);
       const circuitBranchHint = target?.routeType === 'circuit'
         ? level.intendedRoute.find((step) => step.startsWith(`circuit:${target.id}:`))?.split(':').at(-1)
         : undefined;
       const moveY = circuitBranchHint === 'upper' ? 1 : circuitBranchHint === 'lower' ? -1
         : usingGrip && (targetIsVerticalGrip || verticalGripStillOverhead) ? 1
         : usingGrip && moveOverHorizontalGrip ? 1 : 0;
-      lastSnapshot = session.step({ moveX, moveY, springHeld: springHeld || holdGrip || ropeActionHeld, springReleased, actionPressed: ropeActionPressed });
+      const rubberRelease = session.transformations.current === 'rubber' && state.clinging && target?.routeType === 'platform' && target.grippable === true
+        && state.y >= target.y + target.height / 2 + PLAYER_RADIUS * .7;
+      const naturalJump = session.transformations.current === 'normal' && target?.routeType === 'platform' && target.passage === 'natural-jump'
+        && state.grounded && state.x >= target.x - target.width / 2 - 1.0;
+      lastSnapshot = session.step({ moveX, moveY, springHeld: springHeld || holdGrip || ropeActionHeld, springReleased, actionPressed: ropeActionPressed || rubberRelease || naturalJump });
       if (lastSnapshot.phase === 'won' || lastSnapshot.phase === 'timeout') break;
     }
 
@@ -374,3 +406,4 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
     session.simulation.dispose();
   }
 }
+

@@ -177,7 +177,7 @@ export interface LevelDefinition {
   rankThresholdsMs: RankThresholds;
   damageEnabled: boolean;
   environmentalFront?: EnvironmentalFront;
-  platforms: Array<Rect & { id: string; material: 'root' | 'moss' | 'living'; passage?: 'low-ceiling' | 'flat-slot' | 'mini-slot' | 'liquid-tube'; grippable?: boolean; elastic?: boolean; rubberLaunch?: boolean }>;
+  platforms: Array<Rect & { id: string; material: 'root' | 'moss' | 'living'; passage?: 'low-ceiling' | 'flat-slot' | 'mini-slot' | 'liquid-tube' | 'natural-jump'; grippable?: boolean; elastic?: boolean; rubberLaunch?: boolean }>;
   ramps?: Ramp[];
   wetSurfaces?: WetSurface[];
   iceBlocks?: IceBlock[];
@@ -206,3 +206,4 @@ export interface LevelDefinition {
   intendedRoute: string[];
   seed: number;
 }
+

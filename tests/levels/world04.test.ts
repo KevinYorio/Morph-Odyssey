@@ -22,7 +22,7 @@ describe('contenido del mundo 4', () => {
 
   it('damages Natural and immediately resets the level when health reaches zero', async () => {
     const source = WORLD_04_LEVELS[0]!;
-    const lethalLevel = { ...source, hazards: source.hazards!.map((hazard) => ({ ...hazard, damage: 100 })) };
+    const lethalLevel = { ...source, crackedFloors: [], hazards: source.hazards!.map((hazard) => ({ ...hazard, damage: 100 })) };
     const session = await createSession(lethalLevel);
     try {
       const idle = { moveX: 0, springHeld: false, springReleased: false };
@@ -42,3 +42,4 @@ describe('contenido del mundo 4', () => {
     }
   });
 });
+

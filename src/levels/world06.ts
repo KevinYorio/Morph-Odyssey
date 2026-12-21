@@ -18,12 +18,14 @@ export const WORLD_06_LEVELS: LevelDefinition[] = [
     ...base, id: 'w06-l01', name: 'Primer aliento', stage: 'learn', unlocksForm: 'balloon', allowedForms: ['normal', 'balloon'],
     worldWidth: 24, goal: { x: 22, y: 12, width: 1.2, height: 8 }, timeLimitMs: 22_500,
     rankThresholdsMs: { 'S+': 8_500, S: 11_500, A: 14_000, B: 17_000, C: 20_000 },
+    gaps: [{ startX: 4.6, endX: 10.2 }, { startX: 12.0, endX: 17.3 }],
     platforms: [
       { id: 'first-spire-a', x: 7.2, y: 1.7, width: 1, height: 3.4, material: 'root' },
       { id: 'first-spire-b', x: 14.4, y: 1.9, width: 1, height: 3.8, material: 'living' },
+      { id: 'landing-canopy', x: 21.2, y: 15.4, width: 5.4, height: .56, material: 'moss' },
     ],
-    tutorial: 'Globo asciende con el tiempo. El viento y las paredes cambian su trayectoria; el techo limita la altura.',
-    intendedRoute: ['transform:balloon', 'rise:spire-a', 'rise:spire-b', 'drift:goal'], seed: 1601,
+    tutorial: 'El suelo se corta en dos tramos. Planea con Natural solo hasta el borde; Globo gana altura para cruzar el pasillo aéreo y volver a tierra al final.',
+    intendedRoute: ['approach:gap-a:normal', 'transform:balloon', 'rise:spire-a', 'thread:upper-air-corridor', 'land:middle-shelf', 'transform:normal', 'approach:gap-b', 'transform:balloon', 'rise:spire-b', 'drift:goal'], seed: 1601,
   },
   {
     ...base, id: 'w06-l02', name: 'Viento entre agujas', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'balloon'],
@@ -62,3 +64,4 @@ export const WORLD_06_LEVELS: LevelDefinition[] = [
     intendedRoute: ['rise:crest-wall-a', 'ride:crest-gust-up', 'cross:crest-gust-cross', 'avoid:crest-spines', 'ride:crest-gust-lift', 'goal'], seed: 1803,
   },
 ];
+

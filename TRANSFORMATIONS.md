@@ -34,3 +34,12 @@ Cada forma tiene ID estable, geometría visual original (verde con material dist
 - División: acción contextual crea copias en espacio válido; botón contextual de alternar foco (propuesta: acción breve según zona, dirección/selector; configurar una entrada independiente si hace falta), copias inactivas quedan estables dentro de reglas físicas y mecanismos. Mover simultáneamente mediante acciones retenidas/objetos de presión, no permitir control automático que resuelva puzzle. Solo se permite recombinar/cambiar cuando cuerpos están en zona de reunión compatible y sin pérdida de copias; no crear copias permanentes ni ganar alcance por teletransporte. Si falta una, reinicio accesible. Cantidad exacta y zona definidas por nivel. Es la forma de puzzles de botones y trabajo conjunto, no combate.
 - Health y daño por matrices de inmunidad específicas, no invulnerabilidad universal. Primeros nueve niveles sin daño; todas las formas siguen teniendo tradeoffs no lesivos.
 - Parámetros de ejemplo no son compromisos del usuario: Codex medirá recorridos y ajustará recargas, velocidades y dimensiones manteniendo capacidades.
+
+## Ajustes de recorrido - 2026-12-21
+
+- Piedra destruye las columnas de ruinas al contacto. Son obstaculos solidos antes del impacto y se desploman durante 0.36 s al romperse.
+- Liquido tiene un perfil bajo distinto de Miniatura. Los tubos tienen 0.42 unidades libres; la altura de Liquid es 0.36 y la de Miniatura 0.49. El tubo se dibuja como un conducto enmarcado y conserva paredes y dintel en la colision.
+- Globo sube de forma pasiva, pero los huecos del mundo 6 interrumpen el suelo por sectores. El jugador elige cambiar antes de cada tramo y volver a Natural para aterrizar.
+- Garra se adhiere sola en superficies compatibles y permite subir/bajar con el movimiento vertical. La accion de salto desconecta el agarre.
+- Goma rebota sola cada vez que aterriza. La direccion horizontal se conserva y se inicia con un impulso corto, asi que el recorrido exige elegir apoyos y controlar el avance.
+

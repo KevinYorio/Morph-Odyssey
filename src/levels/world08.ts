@@ -19,14 +19,14 @@ export const WORLD_08_LEVELS: LevelDefinition[] = [
     rankThresholdsMs: { 'S+': 22_000, S: 27_000, A: 32_500, B: 38_000, C: 43_000 },
     platforms: [
       { id: 'first-bounce-lane', x: 3.5, y: 0.34, width: 6.2, height: 0.68, material: 'living', elastic: true },
-      { id: 'traffic-block', x: 10.3, y: 1.2, width: 1.3, height: 0.8, material: 'root' },
+      { id: 'traffic-block', x: 10.3, y: 1.2, width: 1.3, height: 0.8, material: 'root', grippable: true },
       { id: 'skyline-bouncer', x: 14.4, y: 1.45, width: 4.2, height: 0.7, material: 'moss', elastic: true },
       { id: 'billboard-base', x: 19.2, y: 1.3, width: 1.1, height: 1.0, material: 'root' },
     ],
     timedGates: [],
     hazards: [],
-    tutorial: 'Goma conserva el impulso y rebota al tocar superficies. Deja que el primer salto gane altura y mantén dirección para encadenar el recorrido.',
-    intendedRoute: ['transform:rubber', 'fall:first-bounce-lane', 'rebound:traffic-block', 'chain:skyline-bouncer', 'rebound:billboard-base', 'goal'], seed: 2201,
+    tutorial: 'Goma rebota al aterrizar. Junto a la columna, mantén acción para extender los brazos, trepa con arriba y suelta con saltar.',
+    intendedRoute: ['transform:rubber', 'rebound:first-bounce-lane', 'arms:traffic-block:action', 'climb:traffic-block:up', 'jump-release:traffic-block', 'chain:skyline-bouncer', 'rebound:billboard-base', 'goal'], seed: 2201,
   },
   {
     ...base, id: 'w08-l02', name: 'Azoteas', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'rubber', 'grip'],
@@ -36,14 +36,12 @@ export const WORLD_08_LEVELS: LevelDefinition[] = [
       { id: 'roof-launch', x: 3.3, y: 0.38, width: 5.4, height: 0.76, material: 'living', elastic: true },
       { id: 'antenna-wall', x: 11, y: 2.7, width: 1, height: 5.4, material: 'root', grippable: true },
       { id: 'roof-rebound', x: 16.2, y: 1.45, width: 3.8, height: 0.7, material: 'moss', elastic: true },
-      { id: 'press-support', x: 22.2, y: 1.5, width: 1.4, height: 1.4, material: 'root' },
+      { id: 'last-climb-wall', x: 22.2, y: 1.85, width: 0.9, height: 3.7, material: 'root', grippable: true },
     ],
-    timedGates: [
-      { id: 'neon-press', x: 21, y: 4.1, width: 1.4, height: 5.2, periodSeconds: 3.2, openSeconds: 1.35, phase: 0.8 },
-    ],
+    timedGates: [],
     hazards: [],
-    tutorial: 'El rebote te lleva sobre las azoteas. Garra atraviesa la antena marcada; espera que la prensa del corredor abra su paso.',
-    intendedRoute: ['launch:roof-launch', 'grip:antenna-wall', 'rebound:roof-rebound', 'time:neon-press', 'goal'], seed: 2302,
+    tutorial: 'El rebote te lleva sobre las azoteas. Garra se adhiere a la antena y a la pared final; sube pegado para alcanzar el último techo.',
+    intendedRoute: ['launch:roof-launch', 'grip:antenna-wall', 'rebound:roof-rebound', 'grip:last-climb-wall', 'goal'], seed: 2302,
   },
   {
     ...base, id: 'w08-l03', name: 'Reloj de la ciudad', stage: 'finale', unlocksForm: null, allowedForms: ['normal', 'rubber', 'stone', 'sheet'],
@@ -51,7 +49,7 @@ export const WORLD_08_LEVELS: LevelDefinition[] = [
     rankThresholdsMs: { 'S+': 30_500, S: 34_000, A: 38_000, B: 42_000, C: 46_000 },
     platforms: [
       { id: 'clockwork-pad-a', x: 4, y: 0.32, width: 5.8, height: 0.64, material: 'living', elastic: true },
-      { id: 'clockwork-block', x: 9, y: 1.2, width: 0.8, height: 0.8, material: 'root' },
+      { id: 'clockwork-block', x: 9, y: 1.2, width: 0.8, height: 0.8, material: 'root', grippable: true },
       { id: 'clockwork-pad-b', x: 15, y: 1.45, width: 3.8, height: 0.7, material: 'moss', elastic: true },
       { id: 'laser-low-roof', x: 13.1, y: 1.14, width: 3.2, height: 0.48, material: 'living', passage: 'flat-slot' },
     ],
@@ -66,3 +64,4 @@ export const WORLD_08_LEVELS: LevelDefinition[] = [
     intendedRoute: ['chain:clockwork-pad-a', 'rebound:clockwork-block', 'squeeze:laser-low-roof:sheet', 'time:clock-gate', 'cross:safety-laser:rubber', 'resist:falling-counterweight:stone', 'goal'], seed: 2403,
   },
 ];
+

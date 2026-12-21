@@ -68,3 +68,8 @@ Orden de mundos, biomas y desbloqueos aprobado; nombres, geometría, secuencias 
 - Cada final de mundo es un recorrido de dominio exigente, a veces más largo y/o un escape. 19-l03 exige una secuencia verificable de las 19: al ser todas disponibles, diseñar transiciones en orden del ciclo para que dos botones no sean castigo arbitrario; evitar selección automática que quite agencia.
 - Definir fixtures reproducibles que demuestren uso de formas requeridas, paso de triggers, meta alcanzada en tiempo y salud válida; probar errores comunes, recuperación segura, recargas y comportamiento a varias tasas de render. Una ruta de test no prueba toda experiencia humana: documentar revisión manual.
 - Balance: medir ruta válida varias veces y con distintos márgenes; fijar seis umbrales razonables por nivel; probar que S+ es alcanzable sin exploit. D = límite y todos los rangos con ventanas positivas; el fixture de referencia no debe ser única posibilidad humana. Revisar tutorial, legibilidad y dificultad.
+
+## Revision de rutas y affordances - 2026-12-21
+
+El tutorial de Miniatura alterna dos techos bajos con dos cortes de suelo. Miniatura cruza los techos pero no tiene salto; Natural cruza las grietas con su salto corto. El nivel de Globo divide el piso en islas para que el ascenso se use en sectores escogidos y termine en aterrizajes, sin flechas en el entorno. Piedra atraviesa columnas fragiles obligatorias. Los tubos del mundo de Liquido dejan 0.42 unidades: su collider de 0.36 entra, Miniatura de 0.49 queda bloqueada. Garra se ancla al contacto con una superficie marcada y Salto suelta el agarre; las flechas verticales controlan el ascenso.
+

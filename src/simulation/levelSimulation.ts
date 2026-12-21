@@ -17,6 +17,7 @@ export interface SimulationInput {
   springReleased: boolean;
   jumpPressed?: boolean;
   gripHeld?: boolean;
+  rubberActionHeld?: boolean;
   magnetActionHeld?: boolean;
   ropeActionHeld?: boolean;
   ropeActionPressed?: boolean;
@@ -290,6 +291,7 @@ export class LevelSimulation {
   damageFlashMs = 0;
   springCharge = 0;
   private jumpBufferSeconds = 0;
+  private rubberBounceArmed = false;
   launched = false;
   grounded = false;
   goalReached = false;
@@ -341,6 +343,21 @@ export class LevelSimulation {
 
     for (const platform of level.platforms) {
       const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+      if (platform.passage === 'liquid-tube') {
+        const clearance = 0.42;
+        const roofHeight = Math.max(0.22, platform.height - clearance);
+        const sideWidth = Math.min(0.34, platform.width * 0.16);
+        const top = platform.y + platform.height / 2;
+        for (const side of [-1, 1]) this.world.createCollider(
+          RAPIER.ColliderDesc.cuboid(sideWidth / 2, platform.height / 2)
+            .setTranslation(platform.x + side * (platform.width - sideWidth) / 2, platform.y).setFriction(0.9), body,
+        );
+        this.world.createCollider(
+          RAPIER.ColliderDesc.cuboid((platform.width - sideWidth * 2) / 2, roofHeight / 2)
+            .setTranslation(platform.x, top - roofHeight / 2).setFriction(0.9), body,
+        );
+        continue;
+      }
       const collider = this.world.createCollider(
         RAPIER.ColliderDesc.cuboid(platform.width / 2, platform.height / 2)
           .setTranslation(platform.x, platform.y)
@@ -590,6 +607,8 @@ export class LevelSimulation {
 
   step(input: SimulationInput, dt = FIXED_DT): PlayerSnapshot {
     this.launched = false;
+    const wasGrounded = this.grounded;
+    const wasClinging = this.clinging;
     if (this.disposed) throw new Error('La simulación ya fue liberada.');
     const axis = Math.max(-1, Math.min(1, input.moveX));
     const axisY = Math.max(-1, Math.min(1, input.moveY ?? 0));
@@ -614,7 +633,8 @@ export class LevelSimulation {
     }
     const circuitTraveling = this.currentForm === 'spark' && this.advanceCircuit(input, dt);
     if (this.currentForm === 'spark' && !circuitTraveling) this.tryEnterCircuit();
-    const gripSurface = !circuitTraveling && this.currentForm === 'grip' && input.gripHeld === true && this.level.platforms.some((platform) =>
+    const grippingForm = this.currentForm === 'grip' || this.currentForm === 'rubber' && input.rubberActionHeld === true;
+    const gripSurface = !circuitTraveling && grippingForm && input.jumpPressed !== true && this.level.platforms.some((platform) =>
       platform.grippable === true
       && Math.abs(p.x - platform.x) <= platform.width / 2 + PLAYER_RADIUS + 0.12
       && Math.abs(p.y - platform.y) <= platform.height / 2 + PLAYER_RADIUS + 0.12);
@@ -686,6 +706,12 @@ export class LevelSimulation {
       this.jumpBufferSeconds = 0;
       this.launched = true;
     }
+    if (input.jumpPressed && (this.currentForm === 'grip' || this.currentForm === 'rubber') && wasClinging) {
+      const launchX = this.currentForm === 'rubber' ? (axis === 0 ? 3.2 : axis * 3.2) : axis < 0 ? 3.2 : -3.2;
+      body.setLinvel({ x: launchX, y: 4.1 }, true);
+      this.clinging = false;
+      this.launched = true;
+    }
     if (input.springHeld && this.grounded) this.springCharge = Math.min(0.85, this.springCharge + dt);
     if (input.springReleased) {
       if (this.grounded && this.currentForm === 'spring') {
@@ -717,6 +743,13 @@ export class LevelSimulation {
       if (this.controlledBody().translation().x <= this.environmentalFrontX + PLAYER_RADIUS) this.health = 0;
     }
     this.refreshGrounded();
+    if (this.currentForm === 'rubber' && this.grounded && (!wasGrounded || this.rubberBounceArmed)) {
+      const velocity = this.controlledBody().linvel();
+      this.controlledBody().setLinvel({ x: Math.abs(velocity.x) < 2.8 ? (axis || 1) * 2.8 : velocity.x, y: Math.max(velocity.y, 5.2) }, true);
+      this.launched = true;
+      this.rubberBounceArmed = false;
+    }
+    if (this.currentForm === 'rubber' && !this.grounded) this.rubberBounceArmed = true;
     this.updateSplitMechanisms();
     this.drainGoalEvents();
     this.updateMeltableIceBlocks();
@@ -909,6 +942,7 @@ export class LevelSimulation {
     this.jumpBufferSeconds = 0;
     this.launched = false;
     this.grounded = false;
+    this.rubberBounceArmed = true;
     this.goalReached = false;
     this.safeReturned = false;
     this.clinging = false;
@@ -970,10 +1004,23 @@ export class LevelSimulation {
       const offset = definition.motion.mode === 'advance'
         ? (definition.motion.direction ?? 1) * definition.motion.distance * Math.min(1, time / definition.motion.periodSeconds)
         : Math.sin(cycle) * definition.motion.distance;
-      body.setNextKinematicTranslation({
+      const next = {
         x: definition.x + (definition.motion.axis === 'x' ? offset : 0),
         y: definition.y + (definition.motion.axis === 'y' ? offset : 0),
-      });
+      };
+      const previous = body.translation();
+      if (this.grounded) {
+        const player = this.controlledBody();
+        const foot = player.translation().y - this.colliderHalfHeight;
+        const top = previous.y + definition.height / 2;
+        const onTop = Math.abs(foot - top) < .17
+          && Math.abs(player.translation().x - previous.x) < definition.width / 2 + playerHalfWidth(this.currentForm) - .035;
+        if (onTop) {
+          const position = player.translation();
+          player.setTranslation({ x: position.x + next.x - previous.x, y: position.y + next.y - previous.y }, true);
+        }
+      }
+      body.setNextKinematicTranslation(next);
     }
   }
 
@@ -1356,9 +1403,15 @@ export class LevelSimulation {
     const RAPIER = rapier();
     const body = this.controlledBody();
     const p = body.translation();
-    const ray = new RAPIER.Ray({ x: p.x, y: p.y - this.colliderHalfHeight + 0.025 }, { x: 0, y: -1 });
-    const hit = this.world.castRay(ray, 0.12, true, undefined, undefined, undefined, body);
-    this.grounded = hit !== null && body.linvel().y <= 0.35;
+    const halfWidth = playerHalfWidth(this.currentForm);
+    const footY = p.y - this.colliderHalfHeight + 0.025;
+    let supported = false;
+    for (const offset of [-halfWidth * .66, 0, halfWidth * .66]) {
+      const ray = new RAPIER.Ray({ x: p.x + offset, y: footY }, { x: 0, y: -1 });
+      const hit = this.world.castRay(ray, 0.11, true, undefined, undefined, undefined, body);
+      if (hit) { supported = true; break; }
+    }
+    this.grounded = supported && body.linvel().y <= 0.35;
   }
 
   private clearSideContactBeforeLaunch(): void {
@@ -1443,3 +1496,4 @@ export class LevelSimulation {
     }
   }
 }
+

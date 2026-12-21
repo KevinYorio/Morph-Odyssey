@@ -62,8 +62,9 @@ export class GameSession {
       moveY: input.moveY ?? 0,
       springHeld: input.springHeld && this.transformations.current === 'spring',
       springReleased: input.springReleased && this.transformations.current === 'spring',
-      jumpPressed: input.actionPressed === true && this.transformations.current === 'normal',
+      jumpPressed: input.actionPressed === true && (this.transformations.current === 'normal' || this.transformations.current === 'grip' || this.transformations.current === 'rubber'),
       gripHeld: input.springHeld && this.transformations.current === 'grip',
+      rubberActionHeld: input.springHeld && this.transformations.current === 'rubber',
       magnetActionHeld: input.magnetActionHeld ?? ((input.springHeld || input.actionPressed === true) && this.transformations.current === 'magnet'),
       ropeActionHeld: input.springHeld && this.transformations.current === 'rope',
       ropeActionPressed: input.actionPressed === true && this.transformations.current === 'rope',
@@ -147,3 +148,4 @@ export class GameSession {
 export async function createSession(level: LevelDefinition, mode: GameMode = 'campaign', countdownMs = 3_000, initialHealth = 100): Promise<GameSession> {
   return new GameSession(level, await LevelSimulation.create(level, initialHealth), mode, countdownMs);
 }
+

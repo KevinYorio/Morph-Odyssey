@@ -607,7 +607,12 @@ export class SceneRenderer {
       this.levelRoot.add(mesh);
     }
     for (const floor of level.crackedFloors ?? []) {
-      const mesh = boxFor(floor, new THREE.MeshStandardMaterial({ color: '#916a55', emissive: '#5a393b', emissiveIntensity: 0.3, roughness: 0.86 }), 0.18);
+      const family = terrainFamily(level.biome);
+      const mesh = makeMesh(terrainProfile(floor, family, false),
+        new THREE.MeshStandardMaterial({ color: family === 'facets' ? '#8e8a9f' : '#917b66', emissive: '#4f4038', emissiveIntensity: 0.22, roughness: 0.86 }),
+        new THREE.Vector3(floor.x, floor.y, 0.18));
+      this.levelRoot.add(detailSurface(floor, family, new THREE.Color('#8a795f'), level.seed + Math.round(floor.x * 70)));
+      mesh.userData.baseY = floor.y;
       this.crackedFloorMeshes.set(floor.id, mesh);
       this.levelRoot.add(mesh);
     }
@@ -678,6 +683,24 @@ export class SceneRenderer {
       const material = platform.material === 'root' ? texturedRoot : platform.material === 'moss' ? texturedMoss : glow;
       const roof = platform.passage !== undefined;
       const facadeType = terrainFacade(family, level.biome, platform.material);
+      if (platform.passage === 'liquid-tube') {
+        const clearance = .42;
+        const roofHeight = Math.max(.22, platform.height - clearance);
+        const sideWidth = Math.min(.38, platform.width * .17);
+        const top = platform.y + platform.height / 2;
+        for (const side of [-1, 1]) {
+          const jamb: Rect = { x: platform.x + side * (platform.width - sideWidth) / 2, y: platform.y, width: sideWidth, height: platform.height };
+          this.levelRoot.add(makeMesh(terrainProfile(jamb, family, false), material, new THREE.Vector3(jamb.x, jamb.y, .08)));
+          this.levelRoot.add(detailSurface(jamb, family, mossMaterial.color, level.seed + Math.round(jamb.x * 70)));
+        }
+        const lintel: Rect = { x: platform.x, y: top - roofHeight / 2, width: platform.width, height: roofHeight };
+        this.levelRoot.add(makeMesh(terrainProfile(lintel, family, true), material, new THREE.Vector3(lintel.x, lintel.y, .08)));
+        this.levelRoot.add(detailSurface(lintel, family, mossMaterial.color, level.seed + Math.round(platform.x * 71)));
+        const innerLip = makeMesh(new THREE.TorusGeometry(.19, .024, 6, 18), new THREE.MeshBasicMaterial({ color: '#75d9ba', transparent: true, opacity: .72 }), new THREE.Vector3(platform.x, .20, .48));
+        innerLip.scale.set(platform.width * .44, .62, 1);
+        this.levelRoot.add(innerLip);
+        continue;
+      }
       const facade = (roof || (platform.height > .48 && platform.width / platform.height < 4.2)) && !platform.grippable
         ? this.facadeTexture(facadeType) : undefined;
       if (facade) {
@@ -819,15 +842,22 @@ export class SceneRenderer {
     }
 
     this.addAtmosphere(level.worldWidth, random);
-    const ring = makeMesh(
-      new THREE.TorusGeometry(0.8, 0.1, 16, 64),
-      new THREE.MeshPhysicalMaterial({ color: '#a4ffd2', emissive: '#22c782', emissiveIntensity: 1.4, roughness: 0.24, metalness: 0.16 }),
-      new THREE.Vector3(level.goal.x, level.goal.y, 0.45),
-    );
-    const inner = makeMesh(new THREE.TorusGeometry(0.57, 0.028, 8, 48), new THREE.MeshBasicMaterial({ color: '#efffe9' }), ring.position.clone().setZ(0.51));
-    this.portal = new THREE.Group();
-    this.portal.add(ring, inner);
-    this.levelRoot.add(this.portal);
+    const archHeight = 2.35;
+    const arch = new THREE.Group();
+    arch.position.set(level.goal.x, level.goal.y - .25, .47);
+    const stone = new THREE.MeshStandardMaterial({ color: '#9bb596', roughness: .78, metalness: .04 });
+    const inset = new THREE.MeshStandardMaterial({ color: '#1a382c', roughness: .56, emissive: '#274c38', emissiveIntensity: .24 });
+    for (const side of [-1, 1]) {
+      const post = makeMesh(new RoundedBoxGeometry(.24, archHeight, .48, 3, .07), stone, new THREE.Vector3(side * .73, archHeight / 2, 0));
+      const foot = makeMesh(new RoundedBoxGeometry(.43, .22, .62, 3, .055), inset, new THREE.Vector3(side * .73, .11, .02));
+      arch.add(post, foot);
+    }
+    arch.add(makeMesh(new RoundedBoxGeometry(1.76, .32, .54, 4, .08), stone, new THREE.Vector3(0, archHeight + .05, 0)));
+    arch.add(makeMesh(new THREE.BoxGeometry(1.18, .09, .025), new THREE.MeshBasicMaterial({ color: '#d9ff9f' }), new THREE.Vector3(0, archHeight + .05, .30)));
+    const crest = makeMesh(new THREE.IcosahedronGeometry(.19, 1), new THREE.MeshStandardMaterial({ color: '#d2ffbd', emissive: '#78d77d', emissiveIntensity: .42, roughness: .38 }), new THREE.Vector3(0, archHeight + .30, .04));
+    arch.add(crest);
+    this.portal = arch;
+    this.levelRoot.add(arch);
     this.actor.position.set(level.spawn.x, level.spawn.y, 0.95);
     this.cameraX = level.spawn.x;
     this.cameraY = 2.2;
@@ -971,7 +1001,23 @@ export class SceneRenderer {
         material.color.set(active ? '#e0c6ff' : '#a99bdf');
       }
       for (const [id, mesh] of this.splitGateMeshes) mesh.visible = !(snapshot.splitGatesOpen[id] ?? false);
-      for (const [id, mesh] of this.crackedFloorMeshes) mesh.visible = !(snapshot.crackedFloorsBroken[id] ?? false);
+      for (const [id, mesh] of this.crackedFloorMeshes) {
+        const broken = snapshot.crackedFloorsBroken[id] ?? false;
+        if (!broken) {
+          mesh.visible = true;
+          mesh.position.y = Number(mesh.userData.baseY);
+          mesh.rotation.z = 0;
+          mesh.scale.set(1, 1, 1);
+          mesh.userData.breakTime = 0;
+          continue;
+        }
+        const breakTime = Number(mesh.userData.breakTime ?? 0) + dt;
+        mesh.userData.breakTime = breakTime;
+        mesh.visible = breakTime < .36;
+        mesh.position.y = Number(mesh.userData.baseY) - Math.min(.42, breakTime * breakTime * 10);
+        mesh.rotation.z = Math.min(.22, breakTime * .7);
+        mesh.scale.set(Math.max(.76, 1 - breakTime * .7), Math.max(.58, 1 - breakTime * 1.1), 1);
+      }
       for (const [id, group] of this.porousFilterMeshes) {
         const casing = group.userData.casing as THREE.Mesh | undefined;
         if (!casing) continue;
@@ -1013,7 +1059,6 @@ export class SceneRenderer {
         material.emissive.set(closing ? '#e8a74d' : open ? '#73caa5' : '#455f36');
         material.emissiveIntensity = closing ? .83 : .27;
       }
-      if (this.portal) this.portal.rotation.z = this.reducedMotion ? 0 : Math.sin(this.time * 0.8) * 0.12;
       const lookAhead = this.reducedMotion ? 3.65 : 3.65 + THREE.MathUtils.clamp(snapshot.vx * .19, -1.8, 1.8);
       const targetX = Math.max(0, Math.min(this.level.worldWidth, snapshot.x + lookAhead));
       this.cameraX += (targetX - this.cameraX) * Math.min(1, dt * 5.5);
@@ -1208,3 +1253,4 @@ export class SceneRenderer {
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
   };
 }
+

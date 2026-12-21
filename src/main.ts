@@ -336,7 +336,9 @@ function frame(now: number): void {
           ? Math.max(1, Math.ceil(lastSnapshot.remainingMs / 1000)) : 0;
         if (warning > 0 && warning !== previousWarning) audio.play('warning');
         previousWarning = warning;
-        if (lastSnapshot.phase !== previousPhase || lastSnapshot.phase === 'running') ui.showHud(lastSnapshot, selectedLevelId, activeLevel ?? undefined, activeMode === 'endless' ? endlessElapsedMs + session.elapsedMs : undefined);
+        if (lastSnapshot.phase !== previousPhase || lastSnapshot.phase === 'running' || lastSnapshot.phase === 'countdown') {
+          ui.showHud(lastSnapshot, selectedLevelId, activeLevel ?? undefined, activeMode === 'endless' ? endlessElapsedMs + session.elapsedMs : undefined);
+        }
         previousPhase = lastSnapshot.phase;
       }
       if (session && session.phase !== 'running' && session.phase !== 'countdown') {
@@ -395,4 +397,5 @@ window.addEventListener('beforeunload', () => {
   audio.dispose();
   renderer.dispose();
 });
+
 

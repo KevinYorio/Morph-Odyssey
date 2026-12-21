@@ -221,6 +221,11 @@ export class GameInterface {
         countdown.dataset.value = count;
         countdown.textContent = count;
         countdown.setAttribute('aria-label', `Comienza en ${count}`);
+        if (changed) {
+          countdown.classList.remove('countdown-tick');
+          void countdown.offsetWidth;
+          countdown.classList.add('countdown-tick');
+        }
         if (changed) this.announce(count);
       }
       return;
@@ -418,3 +423,4 @@ export class GameInterface {
 
   private focusFirst(): void { this.root.querySelector<HTMLElement>('button:not([disabled])')?.focus(); }
 }
+

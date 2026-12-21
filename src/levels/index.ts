@@ -60,7 +60,9 @@ export function validateLevels(levels: LevelDefinition[]): string[] {
     for (const gap of level.gaps) {
       const movingBridge = level.movingPlatforms.some((platform) => platform.x + platform.width / 2 >= gap.startX && platform.x - platform.width / 2 <= gap.endX);
       const iceBridge = (level.wetSurfaces ?? []).some((surface) => surface.x - surface.width / 2 <= gap.startX && surface.x + surface.width / 2 >= gap.endX);
-      if (!movingBridge && !iceBridge) errors.push(`${level.id}: every gap needs a moving bridge or a frozen wet surface`);
+      const naturalJump = gap.endX - gap.startX <= 1.65 && level.allowedForms.includes('normal');
+      const balloonFlight = level.allowedForms.includes('balloon');
+      if (!movingBridge && !iceBridge && !naturalJump && !balloonFlight) errors.push(`${level.id}: every gap needs a bridge or a compatible jump/flight form`);
     }
     if ((level.wetSurfaces?.length ?? 0) > 0 && !level.allowedForms.includes('ice')) errors.push(`${level.id}: frozen wet surfaces require Ice in allowedForms`);
     if (((level.iceBlocks?.length ?? 0) > 0 || (level.thermalSensors?.length ?? 0) > 0) && !level.allowedForms.includes('fire')) errors.push(`${level.id}: ice blocks and thermal sensors require Fire in allowedForms`);
@@ -126,3 +128,4 @@ export function validateLevels(levels: LevelDefinition[]): string[] {
   }
   return errors;
 }
+

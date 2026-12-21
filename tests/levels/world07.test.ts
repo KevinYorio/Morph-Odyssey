@@ -21,8 +21,9 @@ describe('contenido del mundo 7', () => {
       let state = simulation.snapshot();
       for (let i = 0; i < 70; i += 1) state = simulation.step({ moveX: 0, moveY: 1, springHeld: false, springReleased: false, gripHeld: true }, FIXED_DT);
       expect(state.y).toBeGreaterThan(1.8);
-      for (let i = 0; i < 20; i += 1) state = simulation.step({ moveX: 0, moveY: 0, springHeld: false, springReleased: false, gripHeld: false }, FIXED_DT);
-      expect(state.vy).toBeLessThan(0);
+      state = simulation.step({ moveX: 0, moveY: 0, springHeld: false, springReleased: false, jumpPressed: true }, FIXED_DT);
+      expect(state.clinging).toBe(false);
+      expect(state.vy).toBeGreaterThan(0);
     } finally {
       simulation.dispose();
     }
@@ -36,3 +37,4 @@ describe('contenido del mundo 7', () => {
     expect(result.rank, JSON.stringify(result)).toBe('S+');
   });
 });
+

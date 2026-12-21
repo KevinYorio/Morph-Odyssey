@@ -4,6 +4,13 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 
 ## Estado actual
 
+- **Revision activa (2026-12-21):** se corrigieron el halo de cambio de forma, el marcador de llegada flotante y la cuenta atras que quedaba fija en 3. Se reemplazo el portal por un arco de llegada quieto; la UI actualiza 3, 2 y 1 y anima cada pulso.
+- **Fisica/animacion:** apoyo se consulta en tres puntos del pie y con un margen menor para evitar saltos falsos y esquinas pegajosas. El personaje tiene ciclo de marcha ligado a la distancia; las plataformas moviles transfieren su desplazamiento por frame. Garra se adhiere sola a superficies marcadas y Salto la suelta. Goma rebota al tocar suelo y resortes, sin pedir salto manual.
+- **Recorridos:** w02-l01 alterna Miniatura bajo copas bajas y Natural para saltar una cresta de raiz; el nivel ya no deja avanzar usando solo Miniatura. Ruinas tiene columnas obligatorias que solo Piedra rompe, con caida animada. Tubos de Liquido tienen paso de 0.42 unidades: el cuerpo de Miniatura (0.49) no entra y Liquido (0.36) si. El primer nivel de Globo corta el suelo en dos tramos para obligar a decidir donde ascender y aterrizar. Azoteas termina con una pared de agarre obligatoria; quitar la prensa temporal resolvio un bloqueo sin ventana clara.
+- **Arte:** los fragmentos de transformacion dejaron el anillo de particulas grande y el bloque de Piedra usa perfil facetado con detalle del bioma.
+- **Evidencia de esta revision:** Chromium observo la cuenta completa `3 -> 2 -> 1`. Las rutas guiadas de los Mundos 2 y 8 pasaron; la comprobacion focalizada de Mundos 2, 4, 5, 6, 7 y 8 paso (29 pruebas). `corepack pnpm run build` paso; `corepack pnpm audit --audit-level high` no encontro vulnerabilidades. Vite informa que el chunk JS de Rapier supera 500 kB.
+- **Pendiente:** recorrido humano completo de campana y balance fino en juego real. Los tests de rutas no sustituyen esa revision. No se ha recorrido manualmente la campaña completa.
+
 - **Etapa actual:** segunda revisión de ritmo, formas, obstáculos y banda sonora. Arranque con pnpm 12.30.1.
 - **Contenido implementado:** campaña de 19 mundos, 57 niveles y 19 transformaciones, cuatro modos, 48 logros, guardado local, panoramas y texturas propios, banda sonora estéreo por mundo.
 - **Sistemas disponibles:** Campaña, Contrarreloj, Entrenamiento y Supervivencia Infinita determinista; 57 rutas de campaña con S+ validado y 51 plantillas infinitas compatibles con la marea máxima.
@@ -424,3 +431,4 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 - Se añadieron los catálogos de logros de mundo, rango, forma y supervivencia, el registro de supervivencia local, y la reasignación de controles verticales/de menú y botones de mando.
 - Verificación parcial ejecutada: `npm run typecheck` correcto; `npm test` 27 archivos/138 pruebas correctas; `npx playwright test tests/e2e/modes.spec.ts` 2 pruebas correctas. La suite browser completa pasó 13/13; `npm run validate:levels` pasó 112 pruebas y `npm run perf` pasó.
 - El cierre de auditoría y sus resultados actuales están resumidos en la sección inicial de este registro.
+

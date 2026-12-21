@@ -52,6 +52,7 @@ export class CreatureRig {
   private impact = 0;
   private roll = 0;
   private previousX = 0;
+  private walkPhase = 0;
 
   constructor() {
     this.bursts = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5),
@@ -85,6 +86,7 @@ export class CreatureRig {
     this.roll = 0;
     this.previousForm = 'normal';
     this.previousX = 0;
+    this.walkPhase = 0;
     this.wasGrounded = false;
     this.impact = 0;
   }
@@ -105,8 +107,10 @@ export class CreatureRig {
     this.impact = Math.max(0, this.impact - dt * 5);
     this.wake = Math.max(0, this.wake - dt);
     this.roll += Math.abs(snapshot.x - this.previousX) < 1.5 ? (this.previousX - snapshot.x) / .4 : 0;
+    if (!reduced && snapshot.grounded && Math.abs(snapshot.vx) > .38) this.walkPhase += Math.abs(snapshot.vx) * dt * 6.2;
     this.previousX = snapshot.x;
-    const morph = target ? Math.sin(progress * Math.PI * .78) : this.wake * .8;
+    // A short, clean pulse communicates a morph without leaving a smeared halo.
+    const morph = target ? Math.sin(progress * Math.PI) * .24 : this.wake * .16;
     const targetTexture = target ? this.textures.get(target) : undefined;
     this.incoming.visible = Boolean(targetTexture && progress > .08);
     this.setCard(this.body, texture, snapshot, form, reduced, morph, targetTexture ? Math.max(.10, 1 - progress * .92) : 1);
@@ -140,6 +144,14 @@ export class CreatureRig {
     const image = texture.image as HTMLImageElement;
     const aspect = image.width / image.height;
     const pose: Pose = { height: heights[form], width: heights[form] * aspect, tilt: 0, wave: .045 + Math.abs(velocity) * .085, shear: .055 * velocity };
+    if (state.grounded && Math.abs(state.vx) > .38 && !reduced) {
+      const stride = Math.sin(this.walkPhase);
+      const bounce = Math.abs(Math.sin(this.walkPhase)) * .043;
+      pose.height *= 1 + bounce;
+      pose.width *= 1 - bounce * .38;
+      pose.tilt += stride * .055 * this.facing;
+      pose.shear += stride * .035;
+    }
     if (form === 'sheet') {
       pose.width = 1.13;
       pose.wave = .26;
@@ -163,9 +175,10 @@ export class CreatureRig {
     } else if (form === 'glider' || form === 'parachute') {
       pose.tilt = air ? -.19 * vertical - .08 * velocity : -.1 * velocity;
       pose.wave = air ? .15 : .035;
-    } else if (form === 'grip') {
+    } else if (form === 'grip' || form === 'rubber' && state.clinging) {
       pose.tilt = state.clinging ? -.23 * this.facing : 0;
-      pose.wave = state.clinging ? .21 : .11;
+      pose.wave = state.clinging ? .16 : .11;
+      if (form === 'rubber' && state.clinging) pose.shear = -.19 * this.facing;
     } else if (form === 'fire' || form === 'gas') {
       pose.shear = .17 * velocity;
       pose.wave = .23;
@@ -184,8 +197,8 @@ export class CreatureRig {
       pose.wave = .18;
     }
     if (reduced) { pose.wave = 0; pose.tilt = 0; }
-    pose.shear += (reduced ? 0 : .22 * morph * this.facing);
-    pose.wave += reduced ? 0 : .28 * morph;
+    pose.shear += (reduced ? 0 : .055 * morph * this.facing);
+    pose.wave += reduced ? 0 : .07 * morph;
     card.scale.set(this.facing * pose.width, pose.height, 1);
     card.position.set(state.x, state.y - playerHalfHeight(this.previousForm) + pose.height / 2, 1.08);
     card.rotation.z = pose.tilt;
@@ -206,7 +219,7 @@ export class CreatureRig {
     for (let i = 0; i < this.bursts.count; i++) {
       const life = (this.elapsed * (form === 'spark' ? 4 : 2.1) + i / 15) % 1;
       const angle = i * 2.399 + this.elapsed * 5;
-      const arc = .25 + amount * .43;
+    const arc = changing ? .10 + amount * .075 : .25 + amount * .43;
       const back = this.facing * life * (.4 + Math.abs(state.vx) * .10);
       const spread = form === 'giant' ? this.impact * .34 : .19;
       const height = form === 'fire' || form === 'gas' ? life * .65 : -life * .12;
@@ -214,10 +227,11 @@ export class CreatureRig {
         state.x + (changing ? Math.cos(angle) * arc : -back + Math.cos(angle) * spread),
         state.y + (changing ? Math.sin(angle) * arc : height + Math.sin(angle) * spread), 1.18,
       );
-      this.transform.scale.setScalar(changing ? .016 + (1 - amount) * i * .002 : .033 * (1 - life) + .002);
+      this.transform.scale.setScalar(changing ? .009 + (1 - amount) * .006 : .033 * (1 - life) + .002);
       this.transform.updateMatrix();
       this.bursts.setMatrixAt(i, this.transform.matrix);
     }
     this.bursts.instanceMatrix.needsUpdate = true;
   }
 }
+
