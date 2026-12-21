@@ -68,6 +68,7 @@ export class GameSession {
       magnetActionHeld: input.magnetActionHeld ?? ((input.springHeld || input.actionPressed === true) && this.transformations.current === 'magnet'),
       ropeActionHeld: input.springHeld && this.transformations.current === 'rope',
       ropeActionPressed: input.actionPressed === true && this.transformations.current === 'rope',
+      stoneSmashPressed: input.actionPressed === true && this.transformations.current === 'stone',
     };
     this.formsUsed.add(this.transformations.current);
     const state = this.simulation.step(simulationInput, dt);

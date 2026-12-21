@@ -423,6 +423,19 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 - Alcance: Contrarreloj en niveles desbloqueados con registros separados y sin pausa; Entrenamiento sin limite/rangos/guardado de progreso; Infinito con semilla reproducible, catalogo finito de segmentos compatibles y resolubles, dificultad ambiental progresiva, salud y record por tiempo sobrevivido.
 - Despues de los modos: completar logros, reasignacion de mando y balance de dano que se desprendan de los criterios; revisar riesgos y limites, ejecutar audit/build/perf/E2E completos, documentar y hacer push al remoto personal autorizado.
 
+## Revisión de llegada y formas — 2026-12-21
+
+- Se sustituyó la llegada elevada por una ilustración propia de puerta de raíces apoyada en el suelo para los biomas naturales; las llegadas de los demás biomas usan arcos de raíces entrelazadas. Se agregaron movimiento ambiental lento a la luz del fondo y corrientes de aire sin flechas flotantes.
+- Globo ahora responde más rápido al freno horizontal, tiene un techo de vuelo para conservar la ruta en pantalla y la meta solo se activa al bajar junto a la puerta. Los niveles del mundo 6 incluyen controles arriba/abajo en el tutorial y una ruta con agujas, paredes y cubiertas.
+- El salto cargado de Resorte completa su carga en ~0,39 s. El paso de Líquido usa un conducto sellado con 0,42 unidades de luz: solo su collider estrecho lo cruza y el retrato desaparece dentro del tubo. El mundo 5 combina tubos, escalón y columna rompible.
+- Piedra requiere pulsar acción para golpear. Las columnas usan textura original de basalto con relieve y perfil irregular; al romperse se dividen en fragmentos que caen, giran y se desvanecen. Los impactos muestran inclinación de golpe y esquirlas.
+- Se quitaron las deformaciones tipo ola del personaje. La marcha desplaza por separado las bandas de piernas y brazos en el retrato; Hielo dispara un rayo visible al congelar superficies. Goma conserva rebote autónomo y agarre elástico en paredes.
+- Hielo cubre las brechas grandes del mundo 10; la segunda ruta exige usar Garra en un espolón y Resorte para superar una pared antes de una meta en tierra. Se ensancharon las superficies congelables para cubrir el borde del vacío.
+- Recursos nuevos: `src/art/goals/ancient-root-gate.webp` y `src/art/terrain/fractured-basalt.webp`, ilustraciones originales generadas con ImageGen integrado y optimizadas localmente a WebP de 512 px (115.6 KiB y 50.3 KiB). Se documentó su consigna y uso en `assets/PROVENANCE.md`.
+- Verificación focalizada ejecutada: `corepack pnpm exec vitest run tests/levels/world04.test.ts tests/levels/world05.test.ts tests/levels/world06.test.ts tests/levels/world10.test.ts` — 4 archivos y 21 pruebas correctas; repetición de mundos 5, 6 y 10 — 3 archivos y 16 pruebas correctas.
+- Verificación final: `corepack pnpm run typecheck` y `corepack pnpm run build` correctos; `corepack pnpm audit --audit-level high` sin vulnerabilidades; `corepack pnpm test` pasó 30 archivos / 206 pruebas y `corepack pnpm run validate:levels` pasó 19 archivos / 112 pruebas. Revisiones focalizadas de mundos 4, 5, 6, 8, 10, 12, 14 y 15 correctas.
+- El build conserva el aviso de Vite por los chunks de JavaScript superiores a 500 kB (app 803.72 kB sin gzip, Rapier 3,405.44 kB). No se midió FPS con GPU en esta sesión. Falta revisión jugable/visual humana final; las rutas de simulación no sustituyen una partida manual.
+
 
 ## Implementación transversal - modos y opciones
 

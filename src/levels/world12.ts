@@ -26,7 +26,7 @@ export const WORLD_12_LEVELS: LevelDefinition[] = [
   },
   {
     ...base, id: 'w12-l02', name: 'Nubes partidas', stage: 'mastery', unlocksForm: null, allowedForms: ['normal', 'glider', 'balloon', 'grip'],
-    worldWidth: 36, goal: { x: 34, y: 18, width: 1.2, height: 10 }, timeLimitMs: 79_500,
+    worldWidth: 36, goal: { x: 34, y: 1.05, width: 1.2, height: 2.1 }, timeLimitMs: 79_500,
     rankThresholdsMs: { 'S+': 44_000, S: 50_500, A: 58_000, B: 65_000, C: 72_500 },
     currents: [
       { id: 'cloud-shelf', x: 5.5, y: 4, width: 9, height: 7.2, forceX: 1.4, forceY: 24, preferredForm: 'glider' },
@@ -47,7 +47,7 @@ export const WORLD_12_LEVELS: LevelDefinition[] = [
       { id: 'eye-thermal', x: 31, y: 7, width: 10, height: 10, forceX: 0.8, forceY: 25, preferredForm: 'balloon' },
     ],
     platforms: [{ id: 'storm-slit', x: 25, y: 1.16, width: 3.8, height: 0.42, material: 'root', passage: 'flat-slot' }],
-    tutorial: 'Sigue las flechas de cada viento: cruce, descenso fuerte y ascenso en el ojo. Planeador cabe en aire abierto; Lámina cruza la rendija.',
+    tutorial: 'Cruza el viento, corrige el descenso y remonta la corriente del ojo. Planeador cabe en aire abierto; Lámina cruza la rendija.',
     intendedRoute: ['stone:hail-surge', 'glide:crosswind', 'brace:downdraft', 'sheet:storm-slit', 'balloon:eye-thermal', 'goal'], seed: 3203,
   },
 ];

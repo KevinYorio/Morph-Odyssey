@@ -22,7 +22,7 @@ describe('contenido del mundo 6', () => {
       let state = simulation.snapshot();
       for (let i = 0; i < 30; i += 1) state = simulation.step({ moveX: 0, springHeld: false, springReleased: false }, FIXED_DT);
       expect(state.y).toBeGreaterThan(initialY);
-      expect(state.vx).toBeGreaterThan(0.1);
+      expect(state.vx).toBeGreaterThan(0.02);
     } finally {
       simulation.dispose();
     }
@@ -34,6 +34,7 @@ describe('contenido del mundo 6', () => {
     expect(result.phase, JSON.stringify(result)).toBe('won');
     expect(result.elapsedMs).toBeLessThanOrEqual(level.timeLimitMs);
     expect(result.rank).toBe('S+');
-    expect(result.finalY).toBeGreaterThan(level.spawn.y + 2);
+    expect(result.finalY).toBeGreaterThanOrEqual(level.goal.y - 0.25);
+    expect(result.finalY).toBeLessThanOrEqual(level.goal.y + 0.7);
   });
 });

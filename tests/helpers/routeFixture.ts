@@ -88,10 +88,19 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
       if (session.transformations.current === 'balloon' && i % 120 === 0 && debug.length < 24) {
         debug.push(`balloon@${i}:${state.x.toFixed(2)},${state.y.toFixed(2)},v${state.vx.toFixed(2)},${state.vy.toFixed(2)}`);
       }
+      if (session.transformations.current === 'ice' && i % 120 === 0 && debug.length < 24) {
+        debug.push(`ice@${i}:${state.x.toFixed(2)},${state.y.toFixed(2)},v${state.vx.toFixed(2)},${state.vy.toFixed(2)},g${Number(state.grounded)}f${Number(Object.values(state.frozenSurfaces).some(Boolean))}`);
+      }
       if (session.transformations.current === 'giant' && i % 120 === 0 && debug.length < 32) {
         debug.push(`giant@${i}:${state.x.toFixed(2)},${state.y.toFixed(2)},v${state.vx.toFixed(2)},${state.vy.toFixed(2)},g${Number(state.grounded)}`);
       }
       let target = obstacles.find((obstacle) => !obstaclesPassed.has(obstacle.id));
+      if (target?.routeType === 'ice') {
+        const gripDetour = obstacles.find((obstacle) => obstacle.routeType === 'platform' && obstacle.grippable === true
+          && !obstaclesPassed.has(obstacle.id) && obstacle.x > state.x
+          && obstacle.x - state.x <= obstacle.width / 2 + 0.9);
+        if (gripDetour) target = gripDetour;
+      }
       if (target?.routeType === 'split-plate' && state.splitPressurePlates[target.id]) {
         obstaclesPassed.add(target.id);
         target = obstacles.find((obstacle) => !obstaclesPassed.has(obstacle.id));
@@ -258,7 +267,11 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
       if (simpleGap && !handlingGap) {
         const preGap = obstacles.filter((obstacle) => obstacle.x + obstacle.width / 2 < simpleGap.startX);
         if (preGap.every((obstacle) => obstaclesPassed.has(obstacle.id)) && state.x >= simpleGap.startX - 1.5) {
-          const preferred = simpleGap.endX - simpleGap.startX <= 1.65 ? 'normal' : level.allowedForms.includes('balloon') ? 'balloon' : 'normal';
+          const wetBridge = (level.wetSurfaces ?? []).some((surface) => surface.x - surface.width / 2 <= simpleGap.startX + 0.15
+            && surface.x + surface.width / 2 >= simpleGap.endX - 0.15);
+          const preferred = simpleGap.endX - simpleGap.startX <= 1.65 ? 'normal'
+            : wetBridge && level.allowedForms.includes('ice') ? 'ice'
+              : level.allowedForms.includes('balloon') ? 'balloon' : 'normal';
           if (session.transformations.current !== preferred) {
             lastSnapshot = session.step({ moveX: 0, springHeld: false, springReleased: false, transform: preferred === 'normal' ? 'normal' : 'next' });
             if (lastSnapshot.transformResult === 'started') {
@@ -364,14 +377,23 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
       const circuitBranchHint = target?.routeType === 'circuit'
         ? level.intendedRoute.find((step) => step.startsWith(`circuit:${target.id}:`))?.split(':').at(-1)
         : undefined;
-      const moveY = circuitBranchHint === 'upper' ? 1 : circuitBranchHint === 'lower' ? -1
+      let moveY = circuitBranchHint === 'upper' ? 1 : circuitBranchHint === 'lower' ? -1
         : usingGrip && (targetIsVerticalGrip || verticalGripStillOverhead) ? 1
         : usingGrip && moveOverHorizontalGrip ? 1 : 0;
+      if (session.transformations.current === 'balloon' && state.x >= level.goal.x - 6.5) {
+        const routeCeilingCleared = level.platforms.every((platform) => obstaclesPassed.has(platform.id));
+        if (routeCeilingCleared) {
+          moveX = state.x < level.goal.x - 1.1 ? 1 : 0;
+          moveY = -1;
+        }
+      }
       const rubberRelease = session.transformations.current === 'rubber' && state.clinging && target?.routeType === 'platform' && target.grippable === true
         && state.y >= target.y + target.height / 2 + PLAYER_RADIUS * .7;
       const naturalJump = session.transformations.current === 'normal' && target?.routeType === 'platform' && target.passage === 'natural-jump'
         && state.grounded && state.x >= target.x - target.width / 2 - 1.0;
-      lastSnapshot = session.step({ moveX, moveY, springHeld: springHeld || holdGrip || ropeActionHeld, springReleased, actionPressed: ropeActionPressed || rubberRelease || naturalJump });
+      const stoneSmash = session.transformations.current === 'stone' && target?.routeType === 'cracked-floor'
+        && Math.abs(state.x - target.x) <= target.width / 2 + PLAYER_RADIUS + .3;
+      lastSnapshot = session.step({ moveX, moveY, springHeld: springHeld || holdGrip || ropeActionHeld, springReleased, actionPressed: ropeActionPressed || rubberRelease || naturalJump || stoneSmash });
       if (lastSnapshot.phase === 'won' || lastSnapshot.phase === 'timeout') break;
     }
 
@@ -406,4 +428,3 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
     session.simulation.dispose();
   }
 }
-

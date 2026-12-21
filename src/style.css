@@ -23,6 +23,24 @@ body { min-width: 360px; }
   background: linear-gradient(0deg, #081412ee 3%, #08141255 36%, #09141427 71%, #09141468),
     var(--landscape) center / cover no-repeat;
 }
+#backdrop[data-biome]::after {
+  content: "";
+  position: absolute;
+  inset: -14%;
+  background:
+    radial-gradient(ellipse at 18% 22%, #b7f4c62a 0, transparent 34%),
+    radial-gradient(ellipse at 76% 34%, #d1ffb51c 0, transparent 28%),
+    radial-gradient(ellipse at 58% 76%, #7db4d51c 0, transparent 37%);
+  background-size: 125% 115%;
+  opacity: .82;
+  mix-blend-mode: screen;
+  animation: landscape-breath 29s ease-in-out infinite alternate;
+}
+@keyframes landscape-breath {
+  from { background-position: 0% 0%; transform: translate3d(-1.2%, 0, 0) scale(1); }
+  to { background-position: 100% 100%; transform: translate3d(1.2%, -1.1%, 0) scale(1.035); }
+}
+@media (prefers-reduced-motion: reduce) { #backdrop[data-biome]::after { animation: none; } }
 #backdrop:is([data-biome="storm"], [data-biome="magnetic-zone"], [data-biome="fractured-void"]) { filter: hue-rotate(23deg) saturate(.78); }
 #backdrop[data-biome="spore-cavern"] { filter: hue-rotate(17deg); }
 #backdrop[data-biome="glacier"] { filter: saturate(.68) brightness(1.15); }

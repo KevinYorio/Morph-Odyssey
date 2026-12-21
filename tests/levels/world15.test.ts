@@ -68,7 +68,7 @@ describe('contenido del mundo 15', () => {
       simulation.step({ moveX: 0, springHeld: false, springReleased: false }, FIXED_DT);
       expect(simulation.snapshot().crackedFloorsBroken['brittle-membrane']).toBe(false);
       simulation.applyForm('stone');
-      simulation.step({ moveX: 0, springHeld: false, springReleased: false }, FIXED_DT);
+      simulation.step({ moveX: 0, springHeld: false, springReleased: false, stoneSmashPressed: true }, FIXED_DT);
       expect(simulation.snapshot().crackedFloorsBroken['brittle-membrane']).toBe(true);
     } finally {
       simulation.dispose();

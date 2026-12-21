@@ -24,8 +24,8 @@ export const WORLD_04_LEVELS: LevelDefinition[] = [
     hazards: [
       { id: 'falling-rubble', x: 7.4, y: 0.22, width: 2.4, height: 0.44, kind: 'impact', damage: 25, intervalMs: 600 },
     ],
-    tutorial: 'Los cascotes golpean fuerte. La forma Piedra resiste impactos; busca señales antes de avanzar.',
-    intendedRoute: ['transform:stone', 'cross:falling-rubble:impact-resistant', 'goal'], seed: 1001,
+    tutorial: 'Acércate a la columna en Piedra y pulsa acción para quebrarla; después resiste los cascotes.',
+    intendedRoute: ['transform:stone', 'approach:gate-column', 'smash:action', 'cross:falling-rubble:impact-resistant', 'goal'], seed: 1001,
   },
   {
     ...base, id: 'w04-l02', name: 'Columnas abatidas', stage: 'mastery', unlocksForm: null,
@@ -39,8 +39,8 @@ export const WORLD_04_LEVELS: LevelDefinition[] = [
       { id: 'stone-sweep-a', x: 9.2, y: 0.22, width: 2.2, height: 0.44, kind: 'impact', damage: 20, intervalMs: 650 },
       { id: 'stone-sweep-b', x: 18, y: 0.22, width: 2.2, height: 0.44, kind: 'impact', damage: 20, intervalMs: 650 },
     ],
-    tutorial: 'Alterna Piedra para resistir golpes y conserva salud al cruzar las zonas de derrumbe.',
-    intendedRoute: ['transform:stone', 'cross:stone-sweep-a', 'cross:stone-sweep-b', 'goal'], seed: 1102,
+    tutorial: 'Pulsa acción junto a cada columna para estallarla en fragmentos. Piedra aguanta los golpes del derrumbe.',
+    intendedRoute: ['transform:stone', 'smash:column-a', 'cross:stone-sweep-a', 'smash:column-b', 'cross:stone-sweep-b', 'goal'], seed: 1102,
   },
   {
     ...base, id: 'w04-l03', name: 'Umbral de ruinas', stage: 'finale', unlocksForm: null,
@@ -56,8 +56,8 @@ export const WORLD_04_LEVELS: LevelDefinition[] = [
       { id: 'collapse-b', x: 17.5, y: 0.22, width: 2.4, height: 0.44, kind: 'impact', damage: 18, intervalMs: 600 },
       { id: 'collapse-c', x: 26.5, y: 0.22, width: 2.2, height: 0.44, kind: 'impact', damage: 18, intervalMs: 600 },
     ],
-    tutorial: 'Cruza el derrumbe en Piedra, vuelve a Natural en las zonas seguras y alcanza la salida.',
-    intendedRoute: ['transform:stone', 'cross:collapse-a', 'cross:collapse-b', 'cross:collapse-c', 'goal'], seed: 1203,
+    tutorial: 'Abre las tres columnas con el golpe de Piedra. Entre golpes, esquiva el material que cae por el pasaje.',
+    intendedRoute: ['transform:stone', 'smash:threshold-a', 'cross:collapse-a', 'smash:threshold-b', 'cross:collapse-b', 'smash:threshold-c', 'cross:collapse-c', 'goal'], seed: 1203,
   },
 ];
 

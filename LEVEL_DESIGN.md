@@ -72,4 +72,3 @@ Orden de mundos, biomas y desbloqueos aprobado; nombres, geometría, secuencias 
 ## Revision de rutas y affordances - 2026-12-21
 
 El tutorial de Miniatura alterna dos techos bajos con dos cortes de suelo. Miniatura cruza los techos pero no tiene salto; Natural cruza las grietas con su salto corto. El nivel de Globo divide el piso en islas para que el ascenso se use en sectores escogidos y termine en aterrizajes, sin flechas en el entorno. Piedra atraviesa columnas fragiles obligatorias. Los tubos del mundo de Liquido dejan 0.42 unidades: su collider de 0.36 entra, Miniatura de 0.49 queda bloqueada. Garra se ancla al contacto con una superficie marcada y Salto suelta el agarre; las flechas verticales controlan el ascenso.
-

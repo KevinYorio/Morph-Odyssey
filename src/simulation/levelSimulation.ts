@@ -6,7 +6,7 @@ export const FIXED_DT = 1 / 120;
 export const PLAYER_RADIUS = 0.38;
 const MOVE_SPEED: Record<FormId, number> = {
   normal: 8, spring: 7.15, mini: 6.7, sheet: 5.8, stone: 4.1, liquid: 4.9, balloon: 3.9,
-  grip: 6.4, rubber: 5.8, ball: 7.8, ice: 5.6, fire: 6.2, glider: 5.5, magnet: 5.6,
+  grip: 6.4, rubber: 5.8, ball: 10.2, ice: 5.6, fire: 6.2, glider: 5.5, magnet: 5.6,
   spark: 3.3, giant: 3.35, gas: 4.25, rope: 5.1, parachute: 2.2, split: 6.4,
 };
 
@@ -21,6 +21,7 @@ export interface SimulationInput {
   magnetActionHeld?: boolean;
   ropeActionHeld?: boolean;
   ropeActionPressed?: boolean;
+  stoneSmashPressed?: boolean;
 }
 
 export interface PlayerSnapshot {
@@ -30,6 +31,8 @@ export interface PlayerSnapshot {
   vy: number;
   grounded: boolean;
   springCharge: number;
+  stoneSmashMs: number;
+  liquidInsideTube: boolean;
   goal: boolean;
   safeReturn: boolean;
   clinging: boolean;
@@ -85,7 +88,7 @@ export function playerHalfHeight(form: FormId): number {
   if (form === 'sheet') return 0.116;
   // Rapier's round-cuboid half extents exclude its rounding border, so include
   // the border when keeping the feet anchored during a form change.
-  if (form === 'liquid') return 0.26;
+  if (form === 'liquid') return 0.18;
   if (form === 'balloon') return 0.50;
   if (form === 'stone') return 0.48;
   if (form === 'giant') return 0.68;
@@ -133,7 +136,7 @@ function playerColliderDesc(form: FormId, RAPIER: RapierApi): RapierTypes.Collid
   if (form === 'rubber') return RAPIER.ColliderDesc.ball(0.36);
   if (form === 'ball') return RAPIER.ColliderDesc.ball(0.40);
   if (form === 'glider') return RAPIER.ColliderDesc.roundCuboid(0.54, 0.16, 0.07);
-  if (form === 'liquid') return RAPIER.ColliderDesc.roundCuboid(0.32, 0.18, 0.08);
+  if (form === 'liquid') return RAPIER.ColliderDesc.roundCuboid(0.32, 0.12, 0.05);
   if (form === 'balloon') return RAPIER.ColliderDesc.roundCuboid(0.32, 0.42, 0.08);
   if (form === 'grip') return RAPIER.ColliderDesc.roundCuboid(0.30, 0.30, 0.08);
   return RAPIER.ColliderDesc.ball(PLAYER_RADIUS);
@@ -150,7 +153,7 @@ function playerShape(form: FormId, RAPIER: RapierApi): RapierTypes.Shape {
   if (form === 'rubber') return new RAPIER.Ball(0.36);
   if (form === 'ball') return new RAPIER.Ball(0.40);
   if (form === 'glider') return new RAPIER.RoundCuboid(0.54, 0.16, 0.07);
-  if (form === 'liquid') return new RAPIER.RoundCuboid(0.32, 0.18, 0.08);
+  if (form === 'liquid') return new RAPIER.RoundCuboid(0.32, 0.12, 0.05);
   if (form === 'balloon') return new RAPIER.RoundCuboid(0.32, 0.42, 0.08);
   if (form === 'grip') return new RAPIER.RoundCuboid(0.30, 0.30, 0.08);
   return new RAPIER.Ball(PLAYER_RADIUS);
@@ -290,6 +293,7 @@ export class LevelSimulation {
   environmentalFrontX: number | null = null;
   damageFlashMs = 0;
   springCharge = 0;
+  stoneSmashMs = 0;
   private jumpBufferSeconds = 0;
   private rubberBounceArmed = false;
   launched = false;
@@ -346,14 +350,9 @@ export class LevelSimulation {
       if (platform.passage === 'liquid-tube') {
         const clearance = 0.42;
         const roofHeight = Math.max(0.22, platform.height - clearance);
-        const sideWidth = Math.min(0.34, platform.width * 0.16);
         const top = platform.y + platform.height / 2;
-        for (const side of [-1, 1]) this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(sideWidth / 2, platform.height / 2)
-            .setTranslation(platform.x + side * (platform.width - sideWidth) / 2, platform.y).setFriction(0.9), body,
-        );
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid((platform.width - sideWidth * 2) / 2, roofHeight / 2)
+          RAPIER.ColliderDesc.cuboid(platform.width / 2, roofHeight / 2)
             .setTranslation(platform.x, top - roofHeight / 2).setFriction(0.9), body,
         );
         continue;
@@ -607,6 +606,7 @@ export class LevelSimulation {
 
   step(input: SimulationInput, dt = FIXED_DT): PlayerSnapshot {
     this.launched = false;
+    this.stoneSmashMs = Math.max(0, this.stoneSmashMs - dt * 1000);
     const wasGrounded = this.grounded;
     const wasClinging = this.clinging;
     if (this.disposed) throw new Error('La simulación ya fue liberada.');
@@ -657,7 +657,7 @@ export class LevelSimulation {
                 : this.currentForm === 'parachute' ? (this.grounded ? (axis === 0 ? 8 : 15) : axis === 0 ? 0.8 : 2.4)
         : this.currentForm === 'rubber' ? (this.grounded ? (axis === 0 ? 3 : 12) : 1.2)
         : this.currentForm === 'liquid' ? (this.grounded ? (axis === 0 ? 10 : 9) : 6)
-        : this.currentForm === 'balloon' ? (this.grounded ? (axis === 0 ? 5 : 5) : 1.4)
+        : this.currentForm === 'balloon' ? (this.grounded ? (axis === 0 ? 5 : 5) : axis === 0 ? 4.5 : 5.2)
           : this.grounded ? (axis === 0 || axis * v.x < 0 ? 46 : 37) : 9;
       let nextSpeed = v.x + Math.min(acceleration * dt, Math.max(-acceleration * dt, desiredSpeed - v.x));
       if (this.currentForm === 'ball') {
@@ -679,10 +679,11 @@ export class LevelSimulation {
         currentForceY += current.forceY * currentGain;
         }
       }
-      const buoyantSpeed = this.currentForm === 'balloon' ? Math.min(2.4, v.y + 2.2 * dt) : v.y;
+      const balloonLift = axisY < -0.2 ? -11 : axisY > 0.2 ? 8.5 : 3.8;
+      const buoyantSpeed = this.currentForm === 'balloon' ? v.y + balloonLift * dt : v.y;
       const adjustedVerticalSpeed = buoyantSpeed + currentForceY * dt;
       const verticalSpeed = this.currentForm === 'balloon'
-        ? Math.max(-4, Math.min(2.4, adjustedVerticalSpeed))
+        ? Math.max(-3.4, Math.min(3.1, adjustedVerticalSpeed))
         : this.currentForm === 'parachute'
           ? currentForceY === 0 ? Math.max(-2.45, Math.min(1.4, adjustedVerticalSpeed)) : Math.max(-7, Math.min(5.4, adjustedVerticalSpeed))
         : this.currentForm === 'glider'
@@ -693,6 +694,12 @@ export class LevelSimulation {
         x: Math.max(-horizontalLimit, Math.min(horizontalLimit, nextSpeed + currentForceX * dt)),
         y: verticalSpeed,
       }, true);
+      if (this.currentForm === 'balloon' && body.translation().y > 10.5) {
+        const capped = body.translation();
+        const velocity = body.linvel();
+        body.setTranslation({ x: capped.x, y: 10.5 }, true);
+        if (velocity.y > 0) body.setLinvel({ x: velocity.x, y: 0 }, true);
+      }
     }
 
     this.updateMovingPlatforms(this.elapsedSeconds + dt);
@@ -712,7 +719,8 @@ export class LevelSimulation {
       this.clinging = false;
       this.launched = true;
     }
-    if (input.springHeld && this.grounded) this.springCharge = Math.min(0.85, this.springCharge + dt);
+    if (input.springHeld && this.grounded) this.springCharge = Math.min(0.85, this.springCharge + dt * 2.2);
+    if (input.stoneSmashPressed && this.currentForm === 'stone') this.stoneSmashMs = 360;
     if (input.springReleased) {
       if (this.grounded && this.currentForm === 'spring') {
         this.clearSideContactBeforeLaunch();
@@ -755,7 +763,7 @@ export class LevelSimulation {
     this.updateMeltableIceBlocks();
     this.updateThermalSensors();
     this.updateGiantPressurePlates();
-    this.updateCrackedFloors();
+    this.updateCrackedFloors(input.stoneSmashPressed === true);
     this.updateDockedBlocks();
     this.updateElasticBounces();
     this.updatePorousFilters();
@@ -887,6 +895,9 @@ export class LevelSimulation {
       vy: velocity.y,
       grounded: this.grounded,
       springCharge: this.springCharge,
+      stoneSmashMs: this.stoneSmashMs,
+      liquidInsideTube: this.currentForm === 'liquid' && this.level.platforms.some((platform) => platform.passage === 'liquid-tube'
+        && Math.abs(position.x - platform.x) < platform.width / 2 - 0.1 && position.y <= .66 && position.y >= -0.2),
       goal: this.goalReached,
       safeReturn: this.safeReturned,
       clinging: this.clinging,
@@ -1226,8 +1237,8 @@ export class LevelSimulation {
       const velocity = this.playerBody.linvel();
       const direction = position.x <= platform.definition.x ? 1 : -1;
       this.playerBody.setLinvel({
-        x: direction * Math.max(Math.abs(velocity.x), 4.6),
-        y: Math.max(velocity.y, 6.2),
+        x: direction * Math.max(Math.abs(velocity.x), 6.4),
+        y: Math.max(velocity.y, 7.8),
       }, true);
       platform.bounced = true;
     }
@@ -1373,12 +1384,12 @@ export class LevelSimulation {
     }
   }
 
-  private updateCrackedFloors(): void {
+  private updateCrackedFloors(smashPressed: boolean): void {
     const position = this.playerBody.translation();
     for (const floor of this.crackedFloors) {
-      if (floor.broken || this.currentForm !== floor.definition.requiredForm) continue;
-      const overlaps = Math.abs(position.x - floor.definition.x) < floor.definition.width / 2 + playerHalfWidth(this.currentForm)
-        && Math.abs(position.y - floor.definition.y) < floor.definition.height / 2 + this.colliderHalfHeight;
+      if (floor.broken || this.currentForm !== floor.definition.requiredForm || !smashPressed) continue;
+      const overlaps = Math.abs(position.x - floor.definition.x) < floor.definition.width / 2 + playerHalfWidth(this.currentForm) + .2
+        && Math.abs(position.y - floor.definition.y) < floor.definition.height / 2 + this.colliderHalfHeight + .2;
       if (!overlaps) continue;
       floor.broken = true;
       floor.collider.setEnabled(false);
@@ -1435,8 +1446,18 @@ export class LevelSimulation {
     this.eventQueue.drainCollisionEvents((handleA, handleB, started) => {
       if (!started) return;
       if ((playerHandles.has(handleA) && handleB === this.goalHandle)
-        || (playerHandles.has(handleB) && handleA === this.goalHandle)) this.goalReached = true;
+        || (playerHandles.has(handleB) && handleA === this.goalHandle)) {
+        const landedAtBalloonGoal = this.currentForm !== 'balloon'
+          || this.playerBody.translation().y <= this.level.goal.y + 0.1;
+        if (landedAtBalloonGoal) this.goalReached = true;
+      }
     });
+    if (this.currentForm === 'balloon' && !this.goalReached) {
+      const p = this.playerBody.translation();
+      const overlap = Math.abs(p.x - this.level.goal.x) <= this.level.goal.width / 2 + playerHalfWidth('balloon')
+        && Math.abs(p.y - this.level.goal.y) <= this.level.goal.height / 2 + playerHalfHeight('balloon');
+      if (overlap && p.y <= this.level.goal.y + 0.1) this.goalReached = true;
+    }
   }
 
   private checkSafeReturn(): void {
@@ -1496,4 +1517,3 @@ export class LevelSimulation {
     }
   }
 }
-

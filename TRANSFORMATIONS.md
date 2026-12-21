@@ -42,4 +42,3 @@ Cada forma tiene ID estable, geometría visual original (verde con material dist
 - Globo sube de forma pasiva, pero los huecos del mundo 6 interrumpen el suelo por sectores. El jugador elige cambiar antes de cada tramo y volver a Natural para aterrizar.
 - Garra se adhiere sola en superficies compatibles y permite subir/bajar con el movimiento vertical. La accion de salto desconecta el agarre.
 - Goma rebota sola cada vez que aterriza. La direccion horizontal se conserva y se inicia con un impulso corto, asi que el recorrido exige elegir apoyos y controlar el avance.
-
