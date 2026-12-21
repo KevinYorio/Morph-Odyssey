@@ -24,7 +24,7 @@ describe('reasignación y detección de entrada', () => {
       expect(frame.moveX).toBe(-1);
       expect(frame.moveY).toBe(1);
       expect(frame.springHeld).toBe(true);
-      expect(frame.magnetActionPressed).toBe(true);
+      expect(frame.actionPressed).toBe(true);
       expect(frame.uiActions).toContain('confirm');
     } finally {
       input.dispose();

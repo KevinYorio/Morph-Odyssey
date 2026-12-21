@@ -9,6 +9,7 @@ export interface SimulationInput {
   moveY?: number;
   springHeld: boolean;
   springReleased: boolean;
+  jumpPressed?: boolean;
   gripHeld?: boolean;
   magnetActionHeld?: boolean;
   ropeActionHeld?: boolean;
@@ -279,6 +280,8 @@ export class LevelSimulation {
   environmentalFrontX: number | null = null;
   damageFlashMs = 0;
   springCharge = 0;
+  private jumpBufferSeconds = 0;
+  launched = false;
   grounded = false;
   goalReached = false;
   safeReturned = false;
@@ -569,6 +572,7 @@ export class LevelSimulation {
   }
 
   step(input: SimulationInput, dt = FIXED_DT): PlayerSnapshot {
+    this.launched = false;
     if (this.disposed) throw new Error('La simulación ya fue liberada.');
     const axis = Math.max(-1, Math.min(1, input.moveX));
     const axisY = Math.max(-1, Math.min(1, input.moveY ?? 0));
@@ -657,13 +661,21 @@ export class LevelSimulation {
     this.updateTimedGates(this.elapsedSeconds);
     this.updateMagneticObjects(this.elapsedSeconds);
 
+    this.jumpBufferSeconds = input.jumpPressed ? 0.12 : Math.max(0, this.jumpBufferSeconds - dt);
+    if (this.currentForm !== 'normal') this.jumpBufferSeconds = 0;
+    if (this.jumpBufferSeconds > 0 && this.grounded) {
+      body.setLinvel({ x: body.linvel().x, y: 3.8 }, true);
+      this.jumpBufferSeconds = 0;
+      this.launched = true;
+    }
     if (input.springHeld && this.grounded) this.springCharge = Math.min(0.85, this.springCharge + dt);
     if (input.springReleased) {
-      if (this.grounded && this.springCharge >= 0.1) {
+      if (this.grounded && this.currentForm === 'spring') {
         this.clearSideContactBeforeLaunch();
         const jumpSpeed = 5.8 + (this.springCharge / 0.85) * 6.7;
         const velocity = body.linvel();
         body.setLinvel({ x: velocity.x, y: jumpSpeed }, true);
+        this.launched = true;
       }
       this.springCharge = 0;
     }
@@ -862,6 +874,8 @@ export class LevelSimulation {
     this.damageImmunityMs = 0;
     this.hazardCooldowns.clear();
     this.springCharge = 0;
+    this.jumpBufferSeconds = 0;
+    this.launched = false;
     this.grounded = false;
     this.goalReached = false;
     this.safeReturned = false;
@@ -1360,6 +1374,7 @@ export class LevelSimulation {
       this.playerBody.setLinvel({ x: 0, y: 0 }, true);
     }
     this.springCharge = 0;
+    this.jumpBufferSeconds = 0;
     this.grounded = false;
     this.safeReturned = true;
   }

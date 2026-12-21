@@ -23,7 +23,7 @@ Construir de punta a punta un videojuego web original 2.5D, completo y jugable, 
 6. Actualizar PROGRESS.md al inicio y cierre de cada etapa: estado, decisiones, archivos, comandos/resultados, próximos pasos y bloqueos; nunca marcar terminado por intención. Si hay límites de sesión, dejar estado consistente y retomar a partir de ese registro.
 
 ## Criterios no negociables
-- Forma natural verde con extremidades elásticas, ojos y sonidos; se desliza, no salta. Una forma a la vez, rápida, textura propia, usable en aire.
+- Forma natural verde con extremidades elásticas, ojos y sonidos. Se desliza y puede dar un salto corto desde apoyo. Resorte permite saltar más alto. Una forma a la vez, rápida, textura propia, usable en aire.
 - Disponibilidad de formas definida por nivel; alternar anterior/siguiente y volver a natural al pulsar ambas. Recarga individual al abandonar forma. Transformación inválida o en recarga conserva estado. No cancelar animación; movimiento continúa, nuevas propiedades al finalizar.
 - Sin daño en niveles 1–9; daño secundario a partir de nivel 10. Salud sin regeneración durante nivel; muerte reinicia inmediatamente; tiempo agotado muestra derrota. Obstáculos no lesivos y acertijos son centro del juego.
 - Cuenta regresiva 3 segundos; tiempo límite fijo por nivel; pausa no altera tiempo de campaña y entrenamiento, no permitida en contrarreloj competitiva. Clasificación exclusivamente tiempo; D a S+; récords locales.

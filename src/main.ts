@@ -35,6 +35,7 @@ let endlessHealth = 100;
 let previousTemplateId: string | undefined;
 let selectedLevelId = 'w01-l01';
 let lastSnapshot: ReturnType<GameSession['snapshot']> | null = null;
+let pendingPhysicsAction: Pick<InputFrame, 'actionPressed' | 'springReleased' | 'transform'> | null = null;
 let previousPhase: SessionPhase | null = null;
 let previousCountdown = 3;
 let handledEnd = false;
@@ -65,7 +66,12 @@ const ui = new GameInterface(interfaceRoot, announcer, save, {
 
 function applyOptions(): void {
   renderer.setReducedMotion(save.options.reducedMotion);
-  audio.setLevels({ master: save.options.masterVolume, music: save.options.musicVolume, effects: save.options.effectsVolume });
+  document.querySelector<HTMLElement>('#game')!.dataset.reducedMotion = String(save.options.reducedMotion);
+  audio.setLevels({
+    master: save.options.masterVolume, music: save.options.musicVolume,
+    effects: save.options.effectsVolume, voice: save.options.voiceVolume,
+  });
+  audio.setMuted(save.options.muted);
   inputs.deadzone = save.options.gamepadDeadzone;
   inputs.sensitivity = save.options.gamepadSensitivity;
   inputs.vibrationEnabled = save.options.vibration;
@@ -93,6 +99,7 @@ async function launchLevel(id: string, mode: GameMode = 'campaign', levelOverrid
   session = null;
   oldSession?.simulation.dispose();
   lastSnapshot = null;
+  pendingPhysicsAction = null;
   interfaceRoot.innerHTML = '<section class="screen"><div class="panel"><p class="eyebrow">Preparando el camino</p><h2>El bosque despierta…</h2></div></section>';
   await audio.unlock().catch(() => undefined);
   try {
@@ -232,9 +239,11 @@ function handleUiInput(frame: InputFrame): void {
   const focused = buttons.indexOf(document.activeElement as HTMLButtonElement);
   for (const action of frame.uiActions) {
     if (action === 'confirm') {
-      (document.activeElement as HTMLButtonElement | null)?.click?.();
+      (buttons[focused] ?? interfaceRoot.querySelector<HTMLButtonElement>('[data-action="campaign"], [data-action="start-endless"]') ?? buttons[0])?.click();
     } else if (action === 'cancel' && session?.phase === 'paused') {
       if (!frame.pausePressed) resumeGame();
+    } else if (action === 'cancel' && !session) {
+      interfaceRoot.querySelector<HTMLButtonElement>('[data-action="close"]')?.click();
     } else if (['up', 'left', 'down', 'right'].includes(action)) {
       const direction = action === 'up' || action === 'left' ? -1 : 1;
       const next = buttons[(Math.max(0, focused) + direction + buttons.length) % buttons.length];
@@ -252,6 +261,7 @@ function frame(now: number): void {
   fpsElapsed += seconds;
   if (fpsElapsed >= 1) { lastFps = Math.round(fpsFrames / fpsElapsed); interfaceRoot.dataset.fps = String(lastFps); fpsFrames = 0; fpsElapsed = 0; }
   const input = inputs.consume();
+  ui.setInputSource(input.source);
   if (session && input.pausePressed) togglePause();
   handleUiInput(input);
   const sessionDelta = lastResumedAt === null ? seconds : Math.max(0, (now - lastResumedAt) / 1000);
@@ -263,7 +273,14 @@ function frame(now: number): void {
     } else if (session.phase === 'running' || session.phase === 'countdown') {
       accumulator += sessionDelta;
       pendingClockMs += sessionDelta * 1000;
-      let frameInput: InputFrame = input;
+      let frameInput: InputFrame = {
+        ...input,
+        actionPressed: input.actionPressed || pendingPhysicsAction?.actionPressed === true,
+        springReleased: input.springReleased || pendingPhysicsAction?.springReleased === true,
+        ...(pendingPhysicsAction?.transform ? { transform: pendingPhysicsAction.transform } : {}),
+        ...(input.transform ? { transform: input.transform } : {}),
+      };
+      pendingPhysicsAction = null;
       let steps = 0;
       while (accumulator >= FIXED_DT && steps < 16 && session) {
         const before = session.phase;
@@ -281,7 +298,10 @@ function frame(now: number): void {
           inputs.vibrate(45, 0.32);
         }
         if (!circuitBeforeStep && lastSnapshot.simulation.circuitActive) audio.play('circuit');
-        if (frameInput.springReleased) inputs.vibrate(75, 0.65);
+        if (before === 'running' && session.simulation.launched) {
+          audio.play('jump');
+          inputs.vibrate(65, formBeforeStep === 'spring' ? 0.52 : 0.25);
+        }
         if (lastSnapshot.simulation.safeReturn) ui.announce('Morphling volvió al último lugar seguro.');
         if (before === 'countdown' && lastSnapshot.phase === 'running') audio.play('countdown');
         accumulator -= FIXED_DT;
@@ -290,6 +310,7 @@ function frame(now: number): void {
         frameInput = inputs.heldOnly();
         if (session.phase !== 'running' && session.phase !== 'countdown') break;
       }
+      if (steps === 0) pendingPhysicsAction = frameInput;
       if (lastSnapshot) {
         if (lastSnapshot.phase === 'countdown') {
           const countdown = Math.max(1, Math.ceil(lastSnapshot.countdownMs / 1000));
@@ -303,6 +324,7 @@ function frame(now: number): void {
         pendingClockMs = 0;
       }
     } else if (session.phase === 'paused') {
+      pendingPhysicsAction = null;
       accumulator = 0;
       pendingClockMs = 0;
     }
@@ -311,12 +333,15 @@ function frame(now: number): void {
   handleSessionEnd();
 
   renderer.render(lastSnapshot?.simulation ?? null, session?.transformations.current ?? 'normal', renderSeconds);
-  audio.update(renderSeconds, session?.phase === 'running');
+  audio.update(activeLevel?.worldId ?? 'menu', !document.hidden && (!session || session.phase === 'running' || session.phase === 'countdown'));
   frameRequest = window.requestAnimationFrame(frame);
 }
 
 let lastFrameTime = performance.now();
 applyOptions();
+const unlockAudio = (): void => { void audio.unlock().catch(() => undefined); };
+document.addEventListener('pointerdown', unlockAudio, { once: true });
+document.addEventListener('keydown', unlockAudio, { once: true });
 ui.showMenu(storage ? '' : 'Aviso: el navegador bloqueó el guardado local.');
 frameRequest = window.requestAnimationFrame(frame);
 

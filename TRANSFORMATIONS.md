@@ -4,8 +4,8 @@ Cada forma tiene ID estable, geometría visual original (verde con material dist
 
 | Mundo | ID | Forma | Habilidad y entrada | Limitación | Recarga propuesta inicial |
 |---|---|---|---|---|---:|
-| 0 | normal | Natural | Deslizamiento horizontal; sin salto | No supera saltos/ranuras | 0 |
-| 1 | spring | Resorte | Mantener acción para comprimir; soltar para saltar; indicador de carga; solo impulso fiable con apoyo | Necesita compresión y tiempo, control aéreo reducido | 0.35 s |
+| 0 | normal | Natural | Deslizamiento horizontal y salto corto al pulsar acción desde apoyo | Las repisas altas requieren Resorte | 0 |
+| 1 | spring | Resorte | Tocar para un salto rápido o mantener para comprimir y soltar con mayor altura; indicador de carga | Requiere apoyo, control aéreo reducido | 0.35 s |
 | 2 | mini | Miniatura | Reducir collider/masa para agujeros diminutos | Menor velocidad; no logra empujar mecanismos pesados | 0.25 s |
 | 3 | sheet | Lámina | Aplanarse; orientar según rendija/superficie compatible | Limitada en giros fuera de ranura; poca fuerza | 0.3 s |
 | 4 | stone | Piedra | Masa elevada, caída rompe material marcado, resistencia a impactos definidos | Lenta; no flota, difícil acelerar | 0.5 s |

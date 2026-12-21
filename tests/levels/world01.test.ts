@@ -51,7 +51,7 @@ describe('contenido del mundo 1', () => {
     }
   });
 
-  it('la forma natural no salta; resorte sí impulsa el cuerpo físico', async () => {
+  it('Natural se desliza con entrada horizontal y Resorte genera el impulso alto', async () => {
     const session = await createSession(WORLD_01_LEVELS[0]!);
     try {
       for (let i = 0; i < 360; i += 1) session.step({ moveX: 0, springHeld: false, springReleased: false });

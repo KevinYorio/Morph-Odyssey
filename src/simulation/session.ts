@@ -9,7 +9,7 @@ export type SessionPhase = 'countdown' | 'running' | 'paused' | 'won' | 'timeout
 
 export interface SessionInput extends SimulationInput {
   transform?: 'previous' | 'next' | 'normal';
-  magnetActionPressed?: boolean;
+  actionPressed?: boolean;
 }
 
 export interface SessionSnapshot {
@@ -58,10 +58,11 @@ export class GameSession {
       moveY: input.moveY ?? 0,
       springHeld: input.springHeld && this.transformations.current === 'spring',
       springReleased: input.springReleased && this.transformations.current === 'spring',
+      jumpPressed: input.actionPressed === true && this.transformations.current === 'normal',
       gripHeld: input.springHeld && this.transformations.current === 'grip',
-      magnetActionHeld: input.magnetActionHeld ?? ((input.springHeld || input.magnetActionPressed === true) && this.transformations.current === 'magnet'),
+      magnetActionHeld: input.magnetActionHeld ?? ((input.springHeld || input.actionPressed === true) && this.transformations.current === 'magnet'),
       ropeActionHeld: input.springHeld && this.transformations.current === 'rope',
-      ropeActionPressed: input.magnetActionPressed === true && this.transformations.current === 'rope',
+      ropeActionPressed: input.actionPressed === true && this.transformations.current === 'rope',
     };
     this.formsUsed.add(this.transformations.current);
     const state = this.simulation.step(simulationInput, dt);

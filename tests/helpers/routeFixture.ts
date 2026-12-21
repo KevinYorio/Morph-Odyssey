@@ -339,7 +339,7 @@ export async function runGuidedRoute(level: LevelDefinition, mode: GameMode = 'c
       const moveY = circuitBranchHint === 'upper' ? 1 : circuitBranchHint === 'lower' ? -1
         : usingGrip && (targetIsVerticalGrip || verticalGripStillOverhead) ? 1
         : usingGrip && moveOverHorizontalGrip ? 1 : 0;
-      lastSnapshot = session.step({ moveX, moveY, springHeld: springHeld || holdGrip || ropeActionHeld, springReleased, magnetActionPressed: ropeActionPressed });
+      lastSnapshot = session.step({ moveX, moveY, springHeld: springHeld || holdGrip || ropeActionHeld, springReleased, actionPressed: ropeActionPressed });
       if (lastSnapshot.phase === 'won' || lastSnapshot.phase === 'timeout') break;
     }
 

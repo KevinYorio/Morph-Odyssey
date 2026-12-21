@@ -1,4 +1,10 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { backdropFor, morphlingPortrait, springPortrait } from './art';
+import barkTexture from '../art/bark.webp';
+import mossTexture from '../art/moss.webp';
+import basaltTexture from '../art/basalt.webp';
+import alloyTexture from '../art/alloy.webp';
 import { PLAYER_RADIUS, type PlayerSnapshot } from '../simulation/levelSimulation';
 import type { LevelDefinition, Rect } from '../levels/types';
 import { FORMS } from '../forms/transformations';
@@ -15,8 +21,20 @@ function seeded(seed: number): () => number {
 function speckleTexture(seed: number, tint: [number, number, number]): THREE.DataTexture {
   const random = seeded(seed);
   const pixels = new Uint8Array(64 * 64 * 4);
+  const field = Float32Array.from({ length: 64 }, random);
+  const noise = (x: number, y: number): number => {
+    const i = Math.floor(x), j = Math.floor(y);
+    const sx = x - i, sy = y - j;
+    const u = sx * sx * (3 - 2 * sx);
+    const v = sy * sy * (3 - 2 * sy);
+    const at = (a: number, b: number): number => field[(a & 7) + (b & 7) * 8]!;
+    return THREE.MathUtils.lerp(THREE.MathUtils.lerp(at(i, j), at(i + 1, j), u), THREE.MathUtils.lerp(at(i, j + 1), at(i + 1, j + 1), u), v);
+  };
   for (let i = 0; i < 64 * 64; i += 1) {
-    const amount = 0.76 + random() * 0.24;
+    const x = i % 64, y = Math.floor(i / 64);
+    const broad = noise(x / 8, y / 8);
+    const veins = Math.sin((y + broad * 4) * Math.PI / 8);
+    const amount = 0.70 + broad * 0.25 + veins * 0.07 + random() * 0.04;
     pixels[i * 4] = Math.round(tint[0] * amount);
     pixels[i * 4 + 1] = Math.round(tint[1] * amount);
     pixels[i * 4 + 2] = Math.round(tint[2] * amount);
@@ -40,10 +58,31 @@ function makeMesh(geometry: THREE.BufferGeometry, material: THREE.Material, posi
 
 function boxFor(rect: Rect, material: THREE.Material, z = 0): THREE.Mesh {
   return makeMesh(
-    new THREE.BoxGeometry(rect.width, rect.height, 0.9),
+    new RoundedBoxGeometry(rect.width, rect.height, 0.9, 2, Math.min(0.08, rect.height / 7, rect.width / 7)),
     material,
     new THREE.Vector3(rect.x, rect.y, z),
   );
+}
+
+function terrainUV(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const positions = geometry.getAttribute('position');
+  const normals = geometry.getAttribute('normal');
+  const uv = geometry.getAttribute('uv');
+  for (let index = 0; index < uv.count; index += 1) {
+    const x = positions.getX(index), y = positions.getY(index), z = positions.getZ(index);
+    const cap = Math.abs(normals.getY(index)) > .67;
+    const end = Math.abs(normals.getX(index)) > .67;
+    uv.setXY(index, (end ? z : x) * .68 + .5, (cap ? z : y) * .53 + .5);
+  }
+  return geometry;
+}
+
+function terrainMap(url: string): THREE.Texture {
+  const map = new THREE.TextureLoader().load(url);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
+  map.anisotropy = 4;
+  return map;
 }
 
 export class SceneRenderer {
@@ -51,6 +90,17 @@ export class SceneRenderer {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.OrthographicCamera(-9, 9, 5.1, -3.4, 0.1, 100);
   readonly actor = new THREE.Group();
+  private readonly creatureArt = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial({
+    transparent: true, alphaTest: 0.035, fog: false, toneMapped: false, side: THREE.DoubleSide,
+  }));
+  private readonly portraits = new Map<FormId, THREE.Texture>();
+  private readonly terrain = {
+    bark: terrainMap(barkTexture), moss: terrainMap(mossTexture),
+    basalt: terrainMap(basaltTexture), alloy: terrainMap(alloyTexture),
+  };
+  private readonly backdrop = document.querySelector<HTMLElement>('#backdrop');
+  private readonly pixelRatioLimit: number;
+  private facing = 1;
   private readonly actorBody: THREE.Mesh;
   private readonly eyeLeft: THREE.Mesh;
   private readonly eyeRight: THREE.Mesh;
@@ -72,10 +122,7 @@ export class SceneRenderer {
   private readonly splitAura = new THREE.Group();
   private readonly splitActors: THREE.Group[] = [];
   private readonly levelRoot = new THREE.Group();
-  private readonly floorMaterial = new THREE.MeshStandardMaterial({ color: '#173c35', roughness: 0.95 });
-  private readonly rootMaterial = new THREE.MeshStandardMaterial({ color: '#614735', roughness: 0.84 });
-  private readonly mossMaterial = new THREE.MeshStandardMaterial({ color: '#2d6550', roughness: 0.78 });
-  private readonly livingMaterial = new THREE.MeshStandardMaterial({ color: '#58885b', roughness: 0.62, emissive: '#21472d', emissiveIntensity: 0.5 });
+  private atmosphere: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> | null = null;
   private readonly actorMaterial: THREE.MeshPhysicalMaterial;
   private readonly eyeMaterial = new THREE.MeshStandardMaterial({ color: '#efffeb', roughness: 0.18 });
   private readonly pupilMaterial = new THREE.MeshStandardMaterial({ color: '#15332a', roughness: 0.25 });
@@ -127,7 +174,7 @@ export class SceneRenderer {
   private time = 0;
 
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     const context = this.renderer.getContext();
     const debugInfo = context.getExtension('WEBGL_debug_renderer_info');
@@ -135,9 +182,10 @@ export class SceneRenderer {
     const softwareRasterizer = /swiftshader|llvmpipe|software renderer|microsoft basic render/i.test(rendererName);
     // Keep full detail on a hardware GPU; lowering software rasterization cost
     // keeps local previews responsive without changing simulation or geometry.
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, softwareRasterizer ? 0.58 : 1.8));
+    this.pixelRatioLimit = softwareRasterizer ? 0.65 : 1.8;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioLimit));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
-    this.scene.background = new THREE.Color('#0b1a1e');
+    this.scene.background = null;
     this.scene.fog = new THREE.FogExp2('#0d2529', 0.018);
 
     const hemi = new THREE.HemisphereLight('#b4f7d1', '#172225', 2.1);
@@ -152,6 +200,17 @@ export class SceneRenderer {
     lilac.position.set(-6, 5, -2);
     this.scene.add(lilac);
     this.scene.add(this.levelRoot);
+    this.actor.add(this.creatureArt);
+    this.creatureArt.visible = false;
+    const portraitLoader = new THREE.TextureLoader();
+    const addPortrait = (form: FormId, url: string): void => {
+      portraitLoader.load(url, (texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        this.portraits.set(form, texture);
+      });
+    };
+    addPortrait('normal', morphlingPortrait);
+    addPortrait('spring', springPortrait);
 
     this.actorMaterial = new THREE.MeshPhysicalMaterial({
       color: '#ffffff', map: this.actorTextures.normal, roughness: 0.23,
@@ -362,18 +421,32 @@ export class SceneRenderer {
     const abyssal = level.biome === 'abyssal-cavern';
     const fractured = level.biome === 'fractured-void';
     const divided = level.biome === 'split-realm';
-    this.scene.background = new THREE.Color(divided ? '#101a34' : fractured ? '#17142a' : abyssal ? '#101e2c' : porous ? '#142923' : organic ? '#291d30' : laboratory ? '#111d31' : city ? '#091226' : desert ? '#39253a' : glacier ? '#14243b' : volcanic ? '#24171a' : storm ? '#252532' : magnetic ? '#131d35' : '#0b1a1e');
+    if (this.backdrop) {
+      this.backdrop.style.setProperty('--landscape', `url("${backdropFor(level.biome)}")`);
+      this.backdrop.dataset.biome = level.biome;
+    }
+    this.facing = 1;
     this.scene.fog = new THREE.FogExp2(divided ? '#384a78' : fractured ? '#4a3d69' : abyssal ? '#37546c' : porous ? '#3d644f' : organic ? '#57364b' : laboratory ? '#253b4d' : city ? '#111c38' : desert ? '#9c5847' : glacier ? '#547b9f' : volcanic ? '#5b3129' : storm ? '#555166' : magnetic ? '#465879' : '#0d2529', divided ? 0.012 : fractured ? 0.011 : abyssal ? 0.013 : porous ? 0.012 : organic ? 0.013 : laboratory ? 0.016 : city ? 0.015 : desert ? 0.012 : glacier ? 0.013 : volcanic ? 0.016 : storm ? 0.014 : magnetic ? 0.015 : 0.018);
-    this.floorMaterial.color.set(divided ? '#222b4c' : fractured ? '#29253b' : abyssal ? '#25394a' : porous ? '#273d32' : organic ? '#3f2c3c' : laboratory ? '#263543' : cavern ? '#231c35' : crystal ? '#162d43' : ruins ? '#36343a' : marsh ? '#123d3d' : highlands ? '#263b56' : jungle ? '#173c2c' : city ? '#171d38' : desert ? '#704237' : glacier ? '#2a4660' : volcanic ? '#302322' : storm ? '#292a38' : magnetic ? '#202b42' : '#173c35');
     this.movingMeshes.clear();
     this.gateMeshes.clear();
     this.porousFilterMeshes.clear();
     this.ropeAnchorMeshes.clear();
     const random = seeded(level.seed);
-    const texturedRoot = new THREE.MeshStandardMaterial({ color: divided ? '#354367' : cavern ? '#594166' : crystal ? '#315978' : ruins ? '#625958' : marsh ? '#315b4c' : highlands ? '#46546a' : jungle ? '#456244' : city ? '#383957' : desert ? '#8a4c39' : glacier ? '#466885' : volcanic ? '#3a2b2c' : storm ? '#3a384b' : magnetic ? '#303b52' : '#674932', map: speckleTexture(level.seed, divided ? [66, 87, 138] : cavern ? [103, 70, 125] : crystal ? [53, 101, 148] : ruins ? [109, 94, 83] : marsh ? [50, 115, 91] : highlands ? [102, 121, 145] : jungle ? [92, 140, 76] : city ? [105, 94, 151] : desert ? [172, 101, 62] : glacier ? [87, 142, 180] : volcanic ? [85, 55, 46] : storm ? [82, 78, 105] : magnetic ? [74, 95, 132] : [117, 83, 53]), roughness: 0.85 });
-    const texturedMoss = new THREE.MeshStandardMaterial({ color: divided ? '#46629a' : cavern ? '#4f3f78' : crystal ? '#315c7a' : ruins ? '#575153' : marsh ? '#1e6866' : highlands ? '#3e6680' : jungle ? '#2f6840' : city ? '#353960' : desert ? '#b46b43' : glacier ? '#5d91b1' : volcanic ? '#593127' : storm ? '#555269' : magnetic ? '#4c5570' : '#2c674d', map: speckleTexture(level.seed + 11, divided ? [92, 126, 194] : cavern ? [100, 77, 145] : crystal ? [62, 131, 172] : ruins ? [95, 89, 89] : marsh ? [36, 141, 127] : highlands ? [67, 148, 177] : jungle ? [54, 133, 73] : city ? [78, 91, 168] : desert ? [207, 133, 72] : glacier ? [126, 188, 219] : volcanic ? [155, 72, 35] : storm ? [116, 109, 153] : magnetic ? [103, 121, 162] : [50, 122, 82]), roughness: 0.73 });
+    const forestSurface = level.biome === 'bio-forest' || marsh || jungle || organic;
+    const metalSurface = laboratory || city || magnetic;
+    const rockTint = this.scene.fog.color.clone().lerp(new THREE.Color('#d2c5ae'), .82);
+    const edgeTint = this.scene.fog.color.clone().lerp(new THREE.Color('#d5e9d1'), .68);
+    const texturedRoot = new THREE.MeshStandardMaterial({
+      color: rockTint, map: forestSurface ? this.terrain.bark : metalSurface ? this.terrain.alloy : this.terrain.basalt,
+      roughness: .87, metalness: metalSurface ? .3 : .05,
+    });
+    const texturedMoss = new THREE.MeshStandardMaterial({
+      color: edgeTint, map: forestSurface ? this.terrain.moss : metalSurface ? this.terrain.alloy : this.terrain.basalt,
+      roughness: .69, emissive: this.scene.fog.color, emissiveIntensity: .18,
+    });
     const mossMaterial = new THREE.MeshStandardMaterial({ color: cavern ? '#9470bc' : crystal ? '#65bfd5' : ruins ? '#998868' : marsh ? '#55b3a0' : highlands ? '#77b5cf' : jungle ? '#77bd65' : city ? '#9483d6' : desert ? '#dfa05b' : glacier ? '#a4d4eb' : volcanic ? '#d25a2d' : storm ? '#9297bc' : magnetic ? '#9aa6c5' : '#55915e', roughness: 0.82 });
     const glow = new THREE.MeshStandardMaterial({ color: cavern ? '#a4529a' : crystal ? '#61a9d0' : ruins ? '#bf9360' : marsh ? '#49d8bc' : highlands ? '#8bdcff' : jungle ? '#a8ef78' : city ? '#ff74c8' : desert ? '#ffd273' : glacier ? '#c5f2ff' : volcanic ? '#ff8b46' : storm ? '#9bd4e5' : magnetic ? '#9ee0f1' : '#3e8155', emissive: cavern ? '#7c2c87' : crystal ? '#256caa' : ruins ? '#765022' : marsh ? '#168e83' : highlands ? '#367fa4' : jungle ? '#386d2f' : city ? '#7d3f9f' : desert ? '#a94738' : glacier ? '#397caa' : volcanic ? '#b93719' : storm ? '#486ca0' : magnetic ? '#456aa5' : '#287446', emissiveIntensity: 0.5, roughness: 0.6 });
+    glow.map = texturedMoss.map;
     if (divided) {
       texturedRoot.color.set('#465274'); texturedMoss.color.set('#516a9b'); mossMaterial.color.set('#a8baff'); glow.color.set('#e4b2ff'); glow.emissive.set('#8866dc');
     } else if (porous) {
@@ -392,8 +465,11 @@ export class SceneRenderer {
     if (floorCursor < level.worldWidth + 10) floorRanges.push([floorCursor, level.worldWidth + 10]);
     for (const [start, end] of floorRanges) {
       if (end <= start) continue;
-      const ground = makeMesh(new THREE.BoxGeometry(end - start, 0.8, 1.1), this.floorMaterial, new THREE.Vector3((start + end) / 2, -0.4, 0));
-      this.levelRoot.add(ground);
+      const ground = makeMesh(new RoundedBoxGeometry(end - start, 2.8, 1.1, 2, .07), texturedRoot, new THREE.Vector3((start + end) / 2, -1.4, 0));
+      const rim = makeMesh(new RoundedBoxGeometry(end - start, .12, 1.12, 2, .04), texturedMoss, new THREE.Vector3((start + end) / 2, -.06, .03));
+      terrainUV(ground.geometry);
+      terrainUV(rim.geometry);
+      this.levelRoot.add(ground, rim);
     }
 
     for (const surface of level.wetSurfaces ?? []) {
@@ -607,7 +683,9 @@ export class SceneRenderer {
       const material = platform.material === 'root' ? texturedRoot : platform.material === 'moss' ? texturedMoss : glow;
       const mesh = boxFor(platform, material);
       this.levelRoot.add(mesh);
-      const topper = makeMesh(new THREE.BoxGeometry(platform.width, 0.1, 0.98), glow, new THREE.Vector3(platform.x, platform.y + platform.height / 2 - 0.02, 0.47));
+      const topper = makeMesh(new RoundedBoxGeometry(platform.width, 0.1, 0.94, 2, .042), platform.material === 'living' ? glow : texturedMoss, new THREE.Vector3(platform.x, platform.y + platform.height / 2 - 0.04, 0.035));
+      terrainUV(mesh.geometry);
+      terrainUV(topper.geometry);
       this.levelRoot.add(topper);
       if (platform.grippable) {
         const gripMaterial = new THREE.MeshBasicMaterial({ color: glacier ? '#c4f0ff' : '#b6f779' });
@@ -626,9 +704,15 @@ export class SceneRenderer {
           this.levelRoot.add(mark);
         }
       }
-      for (let i = 0; i < Math.ceil(platform.width * 3); i += 1) {
-        const pebble = makeMesh(new THREE.SphereGeometry(0.035 + random() * 0.05, 8, 6), mossMaterial, new THREE.Vector3(platform.x - platform.width / 2 + random() * platform.width, platform.y + platform.height / 2 + 0.07 + random() * 0.04, 0.55));
-        this.levelRoot.add(pebble);
+      if (forestSurface) {
+        for (let index = 0; index < Math.min(12, Math.ceil(platform.width * 4)); index += 1) {
+          const frond = makeMesh(new THREE.SphereGeometry(.1, 7, 5), mossMaterial, new THREE.Vector3(
+            platform.x - platform.width / 2 + random() * platform.width, platform.y + platform.height / 2, .42 + random() * .09,
+          ));
+          frond.scale.set(.24 + random() * .18, .9 + random() * .68, .2);
+          frond.rotation.z = (random() - .5) * 1.6;
+          this.levelRoot.add(frond);
+        }
       }
     }
 
@@ -641,6 +725,7 @@ export class SceneRenderer {
       shape.closePath();
       const material = ramp.material === 'root' ? texturedRoot : ramp.material === 'moss' ? texturedMoss : glow;
       const mesh = makeMesh(new THREE.ShapeGeometry(shape), material, new THREE.Vector3(ramp.x, ramp.y, 0));
+      terrainUV(mesh.geometry);
       this.levelRoot.add(mesh);
       const startX = ramp.x - ramp.width / 2;
       const endX = ramp.x + ramp.width / 2;
@@ -698,19 +783,7 @@ export class SceneRenderer {
       this.levelRoot.add(boxFor(hazard, hazardMaterial, 0.3));
     }
 
-    if (level.biome === 'split-realm') this.makeSplitRealm(level.worldWidth, random);
-    else if (city) this.makeCity(level.worldWidth, random);
-    else if (desert) this.makeDesert(level.worldWidth, random);
-    else if (glacier) this.makeGlacier(level.worldWidth, random);
-    else if (volcanic) this.makeVolcano(level.worldWidth, random);
-    else if (storm) this.makeStorm(level.worldWidth, random);
-    else if (magnetic) this.makeMagneticZone(level.worldWidth, random);
-    else if (laboratory) this.makeLaboratory(level.worldWidth, random);
-    else if (organic) this.makeOrganicInterior(level.worldWidth, random);
-    else if (porous) this.makePorousCave(level.worldWidth, random);
-    else if (abyssal) this.makeAbyssalCavern(level.worldWidth, random);
-    else if (fractured) this.makeFracturedVoid(level.worldWidth, random);
-    else this.makeForest(level.worldWidth, random);
+    this.addAtmosphere(level.worldWidth, random);
     const ring = makeMesh(
       new THREE.TorusGeometry(0.8, 0.1, 16, 64),
       new THREE.MeshPhysicalMaterial({ color: '#a4ffd2', emissive: '#22c782', emissiveIntensity: 1.4, roughness: 0.24, metalness: 0.16 }),
@@ -728,10 +801,13 @@ export class SceneRenderer {
   clearStage(): void {
     this.clearLevel();
     this.level = null;
+    this.backdrop?.removeAttribute('data-biome');
   }
 
   render(snapshot: PlayerSnapshot | null, form: FormId, dt: number): void {
+    if (!this.level) return;
     this.time += dt;
+    if (this.atmosphere) this.atmosphere.material.uniforms['uTime']!.value = this.reducedMotion ? 0 : this.time;
     if (snapshot && this.level) {
       if (this.environmentalFront && snapshot.environmentalFrontX !== null) {
         this.environmentalFront.position.x = snapshot.environmentalFrontX;
@@ -751,6 +827,7 @@ export class SceneRenderer {
       }
       this.actor.scale.set(formSpec.visualScaleX, formSpec.visualScaleY, 1);
       this.actor.rotation.z = form === 'ball' && !this.reducedMotion ? -snapshot.x / 0.4 : 0;
+      if (Math.abs(snapshot.vx) > .25) this.facing = Math.sign(snapshot.vx);
       this.splitAura.visible = form === 'split';
       const focusRing = this.splitAura.children[0];
       if (focusRing instanceof THREE.Mesh) {
@@ -804,6 +881,22 @@ export class SceneRenderer {
       this.armRight.rotation.z = 0.55 - gait;
       this.legLeft.rotation.z = 0.15 - gait * 1.5;
       this.legRight.rotation.z = -0.15 + gait * 1.5;
+      const portrait = this.portraits.get(form === 'mini' ? 'normal' : form);
+      this.creatureArt.visible = !!portrait;
+      for (const part of [this.eyeLeft, this.eyeRight, this.pupilLeft, this.pupilRight]) part.visible = !portrait;
+      if (portrait) {
+        const spring = form === 'spring';
+        const material = this.creatureArt.material;
+        if (material.map !== portrait) {
+          material.map = portrait;
+          material.needsUpdate = true;
+        }
+        const rise = this.reducedMotion ? 0 : THREE.MathUtils.clamp(snapshot.vy * .013, -.10, .13);
+        const height = (spring ? 1.12 : .79) * (1 + rise + pulse - charge * .28);
+        this.creatureArt.scale.set(this.facing * height * (spring ? .67 : 1.18) * (1 + horizontalStretch), height, 1);
+        this.creatureArt.position.set(0, height / 2 - .375, .018);
+        for (const part of [this.actorBody, this.armLeft, this.armRight, this.legLeft, this.legRight, this.coil]) part.visible = false;
+      }
       for (const position of snapshot.movingPlatformPositions) {
         const platform = this.movingMeshes.get(position.id);
         const rune = this.movingMeshes.get(`${position.id}:rune`);
@@ -884,7 +977,13 @@ export class SceneRenderer {
       this.cameraX += (targetX - this.cameraX) * Math.min(1, dt * 3.8);
       const targetY = Math.max(2.2, snapshot.y + 0.45);
       this.cameraY += (targetY - this.cameraY) * Math.min(1, dt * 3.2);
+      if (this.backdrop) {
+        const parallax = this.reducedMotion ? 0 : Math.min(1, this.cameraX / this.level.worldWidth) * -5;
+        this.backdrop.style.setProperty('--landscape-x', `${parallax.toFixed(2)}%`);
+      }
     } else {
+      this.creatureArt.visible = false;
+      for (const part of [this.eyeLeft, this.eyeRight, this.pupilLeft, this.pupilRight]) part.visible = true;
       if (this.actorMaterial.map !== this.actorTextures.normal) {
         this.actorMaterial.map = this.actorTextures.normal;
         this.actorMaterial.needsUpdate = true;
@@ -923,6 +1022,10 @@ export class SceneRenderer {
   dispose(): void {
     window.removeEventListener('resize', this.onResize);
     this.clearLevel();
+    this.creatureArt.geometry.dispose();
+    this.creatureArt.material.dispose();
+    for (const portrait of this.portraits.values()) portrait.dispose();
+    for (const map of Object.values(this.terrain)) map.dispose();
     this.renderer.dispose();
     this.iceShell.geometry.dispose();
     (this.iceShell.material as THREE.Material).dispose();
@@ -971,595 +1074,53 @@ export class SceneRenderer {
     for (const texture of Object.values(this.actorTextures)) texture.dispose();
   }
 
-  private makeSplitRealm(worldWidth: number, random: () => number): void {
-    const far = new THREE.Group();
-    const shardGeometry = new THREE.OctahedronGeometry(1, 0);
-    const shardMaterials = [
-      new THREE.MeshStandardMaterial({ color: '#364164', emissive: '#1b2450', emissiveIntensity: 0.28, metalness: 0.48, roughness: 0.48, flatShading: true }),
-      new THREE.MeshStandardMaterial({ color: '#5c5790', emissive: '#443a8f', emissiveIntensity: 0.42, metalness: 0.35, roughness: 0.38, flatShading: true }),
-    ];
-    const shardCount = Math.ceil(worldWidth * 1.4);
-    const shards = new THREE.InstancedMesh(shardGeometry, shardMaterials, shardCount);
-    const transform = new THREE.Object3D();
-    for (let index = 0; index < shardCount; index += 1) {
-      const scale = 0.28 + random() * 1.2;
-      transform.position.set(-3 + random() * (worldWidth + 6), 1.7 + random() * 7.2, -3.4 - random() * 3.2);
-      transform.scale.set(scale * (0.6 + random()), scale * (1 + random() * 1.8), scale * 0.3);
-      transform.rotation.set(random() * Math.PI, random() * Math.PI, random() * Math.PI);
-      transform.updateMatrix();
-      shards.setMatrixAt(index, transform.matrix);
-      shards.setColorAt(index, new THREE.Color(index % 4 === 0 ? '#bd9af4' : '#6074a8'));
+  private addAtmosphere(width: number, random: () => number): void {
+    const positions = new Float32Array(Math.min(320, Math.ceil(width * 4 + 70)) * 3);
+    for (let i = 0; i < positions.length; i += 3) {
+      positions[i] = random() * (width + 16) - 8;
+      positions[i + 1] = random() * 8 - .05;
+      positions[i + 2] = -2.8 + random() * 2.15;
     }
-    shards.instanceMatrix.needsUpdate = true;
-    if (shards.instanceColor) shards.instanceColor.needsUpdate = true;
-    far.add(shards);
-
-    const mirrorGeometry = new THREE.ConeGeometry(1, 1, 5, 1);
-    const mirrorMaterial = new THREE.MeshStandardMaterial({ color: '#313c63', emissive: '#252750', emissiveIntensity: 0.3, metalness: 0.34, roughness: 0.68, flatShading: true });
-    const mirrors = new THREE.InstancedMesh(mirrorGeometry, mirrorMaterial, Math.ceil(worldWidth / 1.7));
-    for (let index = 0; index < mirrors.count; index += 1) {
-      const height = 2.5 + random() * 4.5;
-      const width = 1.2 + random() * 2.1;
-      transform.position.set(-2 + index * 1.7 + (random() - 0.5) * 0.9, height / 2 - 0.2, -5.3 - random() * 0.8);
-      transform.scale.set(width, height, 0.7 + random() * 0.8);
-      transform.rotation.set(0, random() * 0.55, (random() - 0.5) * 0.34);
-      transform.updateMatrix();
-      mirrors.setMatrixAt(index, transform.matrix);
-    }
-    mirrors.instanceMatrix.needsUpdate = true;
-    far.add(mirrors);
-
-    const stars = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: Math.ceil(worldWidth * 3) }, () =>
-        new THREE.Vector3(-2 + random() * (worldWidth + 4), 0.9 + random() * 8, -2.3 - random() * 2.8))),
-      new THREE.PointsMaterial({ color: '#d8caff', size: 0.045, transparent: true, opacity: 0.74 }),
-    );
-    far.add(stars);
-    this.levelRoot.add(far);
-  }
-
-  private makeForest(worldWidth: number, random: () => number): void {
-    if (this.level?.biome === 'sand-dunes') {
-      this.makeDesert(worldWidth, random);
-      return;
-    }
-    const far = new THREE.Group();
-    const cavern = this.level?.biome === 'spore-cavern';
-    const crystal = this.level?.biome === 'crystal-cave';
-    const ruins = this.level?.biome === 'stone-ruins';
-    const marsh = this.level?.biome === 'emerald-marsh';
-    const highlands = this.level?.biome === 'wind-highlands';
-    const jungle = this.level?.biome === 'vertical-jungle';
-    const stemMaterial = new THREE.MeshStandardMaterial({ color: cavern ? '#332742' : crystal ? '#1c354f' : ruins ? '#393a3f' : marsh ? '#123b3c' : highlands ? '#263d55' : jungle ? '#173a29' : '#163936', roughness: 1, transparent: true, opacity: 0.72 });
-    const capMaterial = new THREE.MeshStandardMaterial({ color: cavern ? '#9a4a91' : crystal ? '#568db4' : ruins ? '#827966' : marsh ? '#3b8c82' : highlands ? '#548aaa' : jungle ? '#467a43' : '#655b9a', roughness: 0.64, emissive: cavern ? '#592258' : crystal ? '#234762' : ruins ? '#4a4032' : marsh ? '#1c514b' : highlands ? '#254c66' : jungle ? '#274c2a' : '#282654', emissiveIntensity: 0.6 });
-    const seedling = new THREE.MeshStandardMaterial({ color: cavern ? '#6c457c' : crystal ? '#38758a' : ruins ? '#675d47' : marsh ? '#327b6f' : highlands ? '#5b91aa' : jungle ? '#528b45' : '#36785a', roughness: 0.78 });
-    const glowMaterial = new THREE.MeshBasicMaterial({ color: cavern ? '#ffc0f0' : crystal ? '#b4efff' : ruins ? '#ffe2a6' : marsh ? '#a5ffe5' : highlands ? '#d0f4ff' : jungle ? '#dcffa6' : '#bfffa9' });
-    const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.45, 0.85, 1, 8), stemMaterial, 28);
-    const caps = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), capMaterial, 14);
-    const sprouts = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), seedling, 14);
-    const lights = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 8, 8), glowMaterial, 14);
-    const transform = new THREE.Object3D();
-    let capIndex = 0;
-    let sproutIndex = 0;
-    for (let i = 0; i < 28; i += 1) {
-      const x = -6 + random() * (worldWidth + 12);
-      const height = 3.2 + random() * 4.8;
-      const radius = 0.2 + random() * 0.08;
-      transform.position.set(x, height / 2 - 0.05, -3 - random() * 2);
-      transform.scale.set(radius, height, radius);
-      transform.updateMatrix();
-      stems.setMatrixAt(i, transform.matrix);
-      if (i % 2 === 0) {
-        const radius = 0.75 + random() * 0.55;
-        transform.position.set(x, height - 0.1, -2.9);
-        transform.scale.set(radius, radius * 0.48, radius * 0.78);
-        transform.updateMatrix();
-        caps.setMatrixAt(capIndex, transform.matrix);
-        transform.position.set(x, height + 0.05, -2.75);
-        transform.scale.setScalar(1);
-        transform.updateMatrix();
-        lights.setMatrixAt(capIndex, transform.matrix);
-        capIndex += 1;
-      } else {
-        transform.position.set(x + (random() - 0.5), height - 0.3, -2.9);
-        transform.scale.set(1.5, 0.42, 0.28);
-        transform.updateMatrix();
-        sprouts.setMatrixAt(sproutIndex, transform.matrix);
-        sproutIndex += 1;
-      }
-    }
-    stems.instanceMatrix.needsUpdate = true;
-    caps.instanceMatrix.needsUpdate = true;
-    sprouts.instanceMatrix.needsUpdate = true;
-    lights.instanceMatrix.needsUpdate = true;
-    far.add(stems, caps, sprouts, lights);
-    const stars = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 110 }, () => new THREE.Vector3(-4 + random() * (worldWidth + 8), 1.5 + random() * 7, -5 + random() * 2))),
-      new THREE.PointsMaterial({ color: '#89efc2', size: 0.045, transparent: true, opacity: 0.68 }),
-    );
-    far.add(stars);
-    this.levelRoot.add(far);
-
-    const foreground = new THREE.Group();
-    const foregroundMaterial = new THREE.MeshStandardMaterial({ color: '#194339', roughness: 0.85, transparent: true, opacity: 0.56 });
-    const foliage = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), foregroundMaterial, 15);
-    for (let i = 0; i < 15; i += 1) {
-      const x = random() * worldWidth;
-      const height = 0.6 + random() * 1.6;
-      transform.position.set(x, height * 0.35, -1.15);
-      transform.scale.set(0.77, height * 0.33, 0.18);
-      transform.updateMatrix();
-      foliage.setMatrixAt(i, transform.matrix);
-    }
-    foliage.instanceMatrix.needsUpdate = true;
-    foreground.add(foliage);
-    this.levelRoot.add(foreground);
-  }
-
-  private makeDesert(worldWidth: number, random: () => number): void {
-    const far = new THREE.Group();
-    const duneCount = 25;
-    const dunes = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(1, 14, 8),
-      new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }),
-      duneCount,
-    );
-    const transform = new THREE.Object3D();
-    const palette = ['#763c3b', '#a15342', '#b97049', '#8e4b45'];
-    for (let index = 0; index < duneCount; index += 1) {
-      const x = -8 + random() * (worldWidth + 16);
-      const radius = 1.5 + random() * 2.4;
-      const height = 0.7 + random() * 1.25;
-      transform.position.set(x, 0.15 + random() * 1.3, -3.2 - random() * 1.5);
-      transform.scale.set(radius, height, 0.5 + random() * 0.4);
-      transform.updateMatrix();
-      dunes.setMatrixAt(index, transform.matrix);
-      dunes.setColorAt(index, new THREE.Color(palette[Math.floor(random() * palette.length)] ?? '#763c3b'));
-    }
-    dunes.instanceMatrix.needsUpdate = true;
-    if (dunes.instanceColor) dunes.instanceColor.needsUpdate = true;
-    const sun = makeMesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ color: '#ffd78c' }), new THREE.Vector3(worldWidth * 0.7, 8, -4.5));
-    const mesas = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.7), new THREE.MeshStandardMaterial({ color: '#583943', roughness: 1 }), 12);
-    for (let index = 0; index < 12; index += 1) {
-      const x = -4 + random() * (worldWidth + 8);
-      const width = 1.5 + random() * 3;
-      const height = 3 + random() * 5;
-      transform.position.set(x, height / 2, -5.2);
-      transform.scale.set(width, height, 1);
-      transform.updateMatrix();
-      mesas.setMatrixAt(index, transform.matrix);
-    }
-    mesas.instanceMatrix.needsUpdate = true;
-    far.add(dunes, mesas, sun);
-    this.levelRoot.add(far);
-  }
-
-  private makeCity(worldWidth: number, random: () => number): void {
-    const far = new THREE.Group();
-    const buildingCount = 28;
-    const buildings = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1, 1, 0.8),
-      new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.68, metalness: 0.28 }),
-      buildingCount,
-    );
-    const windows = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(0.1, 0.16, 0.035),
-      new THREE.MeshBasicMaterial({ color: '#7af4ff' }),
-      560,
-    );
-    const transform = new THREE.Object3D();
-    const palette = ['#242d54', '#30345f', '#293b62', '#40355f'];
-    let windowIndex = 0;
-    for (let index = 0; index < buildingCount; index += 1) {
-      const x = -8 + random() * (worldWidth + 16);
-      const width = 1 + random() * 1.8;
-      const height = 3.5 + random() * 6.5;
-      const depth = 0.5 + random() * 0.35;
-      transform.position.set(x, height / 2 - 0.1, -3.8 - random() * 0.6);
-      transform.scale.set(width, height, depth);
-      transform.updateMatrix();
-      buildings.setMatrixAt(index, transform.matrix);
-      buildings.setColorAt(index, new THREE.Color(palette[Math.floor(random() * palette.length)] ?? '#242d54'));
-      const columns = Math.max(2, Math.floor(width / 0.35));
-      for (let y = 1; y < height - 0.45 && windowIndex < windows.instanceMatrix.count; y += 0.72) {
-        for (let column = 0; column < columns && windowIndex < windows.instanceMatrix.count; column += 1) {
-          if (random() < 0.26) continue;
-          const windowX = x - width * 0.36 + (column / Math.max(1, columns - 1)) * width * 0.72;
-          transform.position.set(windowX, y, -3.35 - depth);
-          transform.scale.set(0.55 + random() * 0.4, 0.7 + random() * 0.45, 1);
-          transform.updateMatrix();
-          windows.setMatrixAt(windowIndex, transform.matrix);
-          windowIndex += 1;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const material = new THREE.ShaderMaterial({
+      depthWrite: false,
+      transparent: true,
+      uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color('#d7f5ac') } },
+      vertexShader: `
+        uniform float uTime;
+        varying float vGlow;
+        void main() {
+          float phase = position.x * 1.7 + position.y * 2.8;
+          vec3 p = position + vec3(sin(uTime * .36 + phase) * .28, sin(uTime * .47 + phase) * .22, 0.);
+          vGlow = .22 + .64 * (.5 + .5 * sin(uTime * .65 + phase));
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+          gl_PointSize = 2. + vGlow * 5.;
         }
-      }
-    }
-    buildings.instanceMatrix.needsUpdate = true;
-    if (buildings.instanceColor) buildings.instanceColor.needsUpdate = true;
-    windows.count = windowIndex;
-    windows.instanceMatrix.needsUpdate = true;
-    far.add(buildings, windows);
-    const skylineLights = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 72 }, () => new THREE.Vector3(-5 + random() * (worldWidth + 10), 2 + random() * 8, -2.5))),
-      new THREE.PointsMaterial({ color: '#b1a0ff', size: 0.055, transparent: true, opacity: 0.72 }),
-    );
-    far.add(skylineLights);
-    this.levelRoot.add(far);
-  }
-
-  private makeGlacier(worldWidth: number, random: () => number): void {
-    const far = new THREE.Group();
-    const mountainGeometry = new THREE.ConeGeometry(1, 1, 6, 1);
-    const mountainMaterial = new THREE.MeshStandardMaterial({ color: '#344e6a', roughness: 0.9, flatShading: true });
-    const snowMaterial = new THREE.MeshStandardMaterial({ color: '#8eb7d1', emissive: '#234f70', emissiveIntensity: 0.08, roughness: 0.7, flatShading: true });
-    const mountains = new THREE.InstancedMesh(mountainGeometry, mountainMaterial, 14);
-    const caps = new THREE.InstancedMesh(mountainGeometry, snowMaterial, 14);
-    const transform = new THREE.Object3D();
-    for (let index = 0; index < 14; index += 1) {
-      const width = 1.7 + random() * 2.2;
-      const height = 1.4 + random() * 1.9;
-      const x = -4 + random() * (worldWidth + 8);
-      const z = -5 - random() * 1.8;
-      const depth = 0.8 + random() * 0.7;
-      transform.position.set(x, height / 2 - 0.3, z);
-      transform.scale.set(width, height, depth);
-      transform.rotation.y = random() * Math.PI;
-      transform.updateMatrix();
-      mountains.setMatrixAt(index, transform.matrix);
-      const capHeight = height * 0.28;
-      transform.position.set(x, height - 0.3 - capHeight / 2, z + 0.015);
-      transform.scale.set(width * 0.38, capHeight, depth * 0.36);
-      transform.updateMatrix();
-      caps.setMatrixAt(index, transform.matrix);
-    }
-    mountains.instanceMatrix.needsUpdate = true;
-    caps.instanceMatrix.needsUpdate = true;
-    far.add(mountains, caps);
-    const iceStars = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 96 }, () => new THREE.Vector3(-3 + random() * (worldWidth + 6), 1.2 + random() * 6, -1.7 - random() * 1.5))),
-      new THREE.PointsMaterial({ color: '#c9f5ff', size: 0.055, transparent: true, opacity: 0.64 }),
-    );
-    far.add(iceStars);
-    this.levelRoot.add(far);
-  }
-
-  private makeVolcano(worldWidth: number, random: () => number): void {
-    const far = new THREE.Group();
-    const peakGeometry = new THREE.ConeGeometry(1, 1, 7, 1);
-    const basalt = new THREE.MeshStandardMaterial({ color: '#292127', roughness: 0.94, flatShading: true });
-    const ash = new THREE.MeshStandardMaterial({ color: '#594039', roughness: 0.9, flatShading: true });
-    const peaks = new THREE.InstancedMesh(peakGeometry, basalt, 17);
-    const caps = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), ash, 17);
-    const transform = new THREE.Object3D();
-    for (let index = 0; index < 17; index += 1) {
-      const width = 1.8 + random() * 3.1;
-      const height = 1.8 + random() * 3.2;
-      const x = -4 + random() * (worldWidth + 8);
-      const z = -4.8 - random() * 1.7;
-      transform.position.set(x, height / 2 - 0.25, z);
-      transform.scale.set(width, height, 0.9 + random() * 1.2);
-      transform.rotation.y = random() * Math.PI;
-      transform.updateMatrix();
-      peaks.setMatrixAt(index, transform.matrix);
-      const crater = 0.26 + random() * 0.22;
-      transform.position.set(x, height - 0.5, z + 0.03);
-      transform.scale.set(crater, crater * 0.44, crater * 0.7);
-      transform.updateMatrix();
-      caps.setMatrixAt(index, transform.matrix);
-    }
-    peaks.instanceMatrix.needsUpdate = true;
-    caps.instanceMatrix.needsUpdate = true;
-    far.add(peaks, caps);
-    const lavaMaterial = new THREE.MeshBasicMaterial({ color: '#f04c23', transparent: true, opacity: 0.72 });
-    const lava = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.035), lavaMaterial, 34);
-    for (let index = 0; index < 34; index += 1) {
-      const length = 0.5 + random() * 2.1;
-      transform.position.set(random() * worldWidth, 0.18 + random() * 2.5, -1.8 - random() * 0.8);
-      transform.scale.set(0.035 + random() * 0.05, length, 1);
-      transform.rotation.z = (random() - 0.5) * 0.5;
-      transform.updateMatrix();
-      lava.setMatrixAt(index, transform.matrix);
-    }
-    lava.instanceMatrix.needsUpdate = true;
-    const embers = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 100 }, () => new THREE.Vector3(-3 + random() * (worldWidth + 6), 0.8 + random() * 6, -1.4 - random() * 1.4))),
-      new THREE.PointsMaterial({ color: '#ff9a55', size: 0.045, transparent: true, opacity: 0.65 }),
-    );
-    far.add(lava, embers);
-    this.levelRoot.add(far);
-  }
-
-  private makeStorm(worldWidth: number, random: () => number): void {
-    const far = new THREE.Group();
-    const clouds = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(1, 10, 8),
-      new THREE.MeshStandardMaterial({ color: '#4c4a5c', roughness: 0.95, flatShading: true }),
-      42,
-    );
-    const transform = new THREE.Object3D();
-    for (let index = 0; index < 42; index += 1) {
-      transform.position.set(-4 + random() * (worldWidth + 8), 4 + random() * 5.5, -5 - random() * 1.5);
-      transform.scale.set(1.4 + random() * 2.4, 0.35 + random() * 0.75, 0.65 + random() * 0.45);
-      transform.updateMatrix();
-      clouds.setMatrixAt(index, transform.matrix);
-      clouds.setColorAt(index, new THREE.Color(random() > 0.52 ? '#5a576b' : '#383847'));
-    }
-    clouds.instanceMatrix.needsUpdate = true;
-    if (clouds.instanceColor) clouds.instanceColor.needsUpdate = true;
-    far.add(clouds);
-
-    const rainPositions = new Float32Array(520 * 6);
-    for (let index = 0; index < 520; index += 1) {
-      const x = -2 + random() * (worldWidth + 4);
-      const y = -0.6 + random() * 9;
-      const z = -1.9 + random() * 0.8;
-      const offset = index * 6;
-      rainPositions[offset] = x;
-      rainPositions[offset + 1] = y;
-      rainPositions[offset + 2] = z;
-      rainPositions[offset + 3] = x - 0.16;
-      rainPositions[offset + 4] = y - 0.58;
-      rainPositions[offset + 5] = z;
-    }
-    const rainGeometry = new THREE.BufferGeometry();
-    rainGeometry.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
-    far.add(new THREE.LineSegments(rainGeometry, new THREE.LineBasicMaterial({ color: '#adb8d3', transparent: true, opacity: 0.32 })));
-
-    const lightningPositions = new Float32Array(48 * 3);
-    for (let bolt = 0; bolt < 4; bolt += 1) {
-      let x = 1 + random() * (worldWidth - 2);
-      let y = 8.5;
-      for (let segment = 0; segment < 6; segment += 1) {
-        const offset = (bolt * 12 + segment * 2) * 3;
-        lightningPositions[offset] = x;
-        lightningPositions[offset + 1] = y;
-        lightningPositions[offset + 2] = -2.1;
-        x += (random() - 0.5) * 0.85;
-        y -= 0.72 + random() * 0.5;
-        lightningPositions[offset + 3] = x;
-        lightningPositions[offset + 4] = y;
-        lightningPositions[offset + 5] = -2.1;
-      }
-    }
-    const lightningGeometry = new THREE.BufferGeometry();
-    lightningGeometry.setAttribute('position', new THREE.BufferAttribute(lightningPositions, 3));
-    far.add(new THREE.LineSegments(lightningGeometry, new THREE.LineBasicMaterial({ color: '#bdc9ff', transparent: true, opacity: 0.74 })));
-    this.levelRoot.add(far);
-  }
-
-  private makeMagneticZone(worldWidth: number, random: () => number): void {
-    const far = new THREE.Group();
-    const ringGeometry = new THREE.TorusGeometry(1, 0.035, 6, 28);
-    const ringMaterial = new THREE.MeshStandardMaterial({ color: '#596e9e', emissive: '#263f78', emissiveIntensity: 0.5, metalness: 0.58, roughness: 0.42 });
-    const rings = new THREE.InstancedMesh(ringGeometry, ringMaterial, 22);
-    const transform = new THREE.Object3D();
-    for (let index = 0; index < 22; index += 1) {
-      transform.position.set(-4 + random() * (worldWidth + 8), 0.5 + random() * 7.5, -4.4 - random() * 1.6);
-      transform.scale.set(0.8 + random() * 2.5, 0.8 + random() * 1.5, 0.65 + random() * 0.4);
-      transform.rotation.z = random() * Math.PI;
-      transform.updateMatrix();
-      rings.setMatrixAt(index, transform.matrix);
-    }
-    rings.instanceMatrix.needsUpdate = true;
-    far.add(rings);
-
-    const shardGeometry = new THREE.OctahedronGeometry(1, 0);
-    const shardMaterial = new THREE.MeshStandardMaterial({ color: '#8294af', metalness: 0.84, roughness: 0.3, flatShading: true });
-    const shards = new THREE.InstancedMesh(shardGeometry, shardMaterial, 36);
-    for (let index = 0; index < 36; index += 1) {
-      transform.position.set(random() * worldWidth, 1 + random() * 7, -2.6 - random() * 2.5);
-      const scale = 0.12 + random() * 0.32;
-      transform.scale.set(scale * 1.6, scale, scale * 0.8);
-      transform.rotation.set(random() * Math.PI, random() * Math.PI, random() * Math.PI);
-      transform.updateMatrix();
-      shards.setMatrixAt(index, transform.matrix);
-    }
-    shards.instanceMatrix.needsUpdate = true;
-    const particles = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 90 }, () => new THREE.Vector3(random() * worldWidth, 1 + random() * 7, -2.3 - random() * 2))),
-      new THREE.PointsMaterial({ color: '#9ac7fa', size: 0.045, transparent: true, opacity: 0.68 }),
-    );
-    far.add(shards, particles);
-    this.levelRoot.add(far);
-  }
-
-  private makeLaboratory(worldWidth: number, random: () => number): void {
-    const panelGeometry = new THREE.BoxGeometry(1, 1, 0.28);
-    const panelMaterials = [
-      new THREE.MeshStandardMaterial({ color: '#243d51', metalness: 0.66, roughness: 0.42 }),
-      new THREE.MeshStandardMaterial({ color: '#30465a', metalness: 0.58, roughness: 0.38 }),
-      new THREE.MeshStandardMaterial({ color: '#30483f', metalness: 0.42, roughness: 0.5 }),
-    ];
-    const panels = new THREE.InstancedMesh(panelGeometry, panelMaterials, Math.ceil(worldWidth / 2) * 2);
-    const transform = new THREE.Object3D();
-    let index = 0;
-    for (let x = -1; x < worldWidth; x += 2) {
-      for (const row of [3.1, 5.6]) {
-        transform.position.set(x + random() * 0.45, row + (random() - 0.5) * 0.22, -4.6);
-        transform.scale.set(1.7 + random() * 0.24, 1.85 + random() * 0.34, 0.8);
-        transform.rotation.z = (random() - 0.5) * 0.025;
-        transform.updateMatrix();
-        panels.setMatrixAt(index, transform.matrix);
-        panels.setColorAt(index, new THREE.Color().setHSL(0.53 + random() * 0.06, 0.18 + random() * 0.18, 0.24 + random() * 0.12));
-        index += 1;
-      }
-    }
-    panels.count = index;
-    panels.instanceMatrix.needsUpdate = true;
-    if (panels.instanceColor) panels.instanceColor.needsUpdate = true;
-    this.levelRoot.add(panels);
-
-    const strutMaterial = new THREE.MeshStandardMaterial({ color: '#3a5364', metalness: 0.76, roughness: 0.34 });
-    const glowMaterial = new THREE.MeshBasicMaterial({ color: '#a2ff9d' });
-    for (let x = 2; x < worldWidth; x += 5) {
-      const strut = makeMesh(new THREE.BoxGeometry(0.14, 6.2, 0.2), strutMaterial, new THREE.Vector3(x, 3.8, -4.1));
-      this.levelRoot.add(strut);
-      const light = makeMesh(new THREE.BoxGeometry(0.075, 2.2 + random() * 0.8, 0.07), glowMaterial, new THREE.Vector3(x + 0.18, 3.9, -3.8));
-      this.levelRoot.add(light);
-    }
-  }
-
-  private makeOrganicInterior(worldWidth: number, random: () => number): void {
-    const far = new THREE.Group();
-    const membrane = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(1, 1),
-      new THREE.MeshStandardMaterial({ color: '#684254', roughness: 0.88, flatShading: true }),
-      28,
-    );
-    const transform = new THREE.Object3D();
-    for (let index = 0; index < 28; index += 1) {
-      transform.position.set(-3 + random() * (worldWidth + 6), 2.2 + random() * 4.9, -5.2 - random() * 1.2);
-      transform.scale.set(0.8 + random() * 2.0, 0.45 + random() * 1.1, 0.52 + random() * 0.44);
-      transform.rotation.z = random() * Math.PI;
-      transform.updateMatrix();
-      membrane.setMatrixAt(index, transform.matrix);
-      membrane.setColorAt(index, new THREE.Color().setHSL(0.84 + random() * 0.1, 0.22 + random() * 0.17, 0.25 + random() * 0.16));
-    }
-    membrane.instanceMatrix.needsUpdate = true;
-    if (membrane.instanceColor) membrane.instanceColor.needsUpdate = true;
-    far.add(membrane);
-
-    const lumens = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(1, 8, 6),
-      new THREE.MeshBasicMaterial({ color: '#f6b97b', transparent: true, opacity: 0.68 }),
-      36,
-    );
-    for (let index = 0; index < 36; index += 1) {
-      transform.position.set(random() * worldWidth, 0.9 + random() * 5.2, -2.8 - random() * 1.6);
-      const size = 0.06 + random() * 0.12;
-      transform.scale.set(size * 1.4, size, size);
-      transform.updateMatrix();
-      lumens.setMatrixAt(index, transform.matrix);
-    }
-    lumens.instanceMatrix.needsUpdate = true;
-    const fibers = new THREE.LineSegments(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 26 }, () => new THREE.Vector3(random() * worldWidth, 1 + random() * 5, -2.6))),
-      new THREE.LineBasicMaterial({ color: '#b4778a', transparent: true, opacity: 0.24 }),
-    );
-    far.add(lumens, fibers);
-    this.levelRoot.add(far);
-  }
-
-  private makePorousCave(worldWidth: number, random: () => number): void {
-    const far = new THREE.Group();
-    const rockMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.94, flatShading: true, metalness: 0.04 });
-    const rockGeometry = new THREE.DodecahedronGeometry(1, 0);
-    const rocks = new THREE.InstancedMesh(rockGeometry, rockMaterial, 34);
-    const transform = new THREE.Object3D();
-    for (let index = 0; index < 34; index += 1) {
-      const x = -4 + random() * (worldWidth + 8);
-      const scale = 0.7 + random() * 1.6;
-      transform.position.set(x, 1.2 + random() * 7, -5.4 - random() * 1.4);
-      transform.scale.set(scale, scale * (0.55 + random() * 0.6), scale * (0.6 + random() * 0.3));
-      transform.rotation.set(random() * 0.3, random() * 0.5, random() * Math.PI);
-      transform.updateMatrix();
-      rocks.setMatrixAt(index, transform.matrix);
-      rocks.setColorAt(index, new THREE.Color().setHSL(0.34 + random() * 0.12, 0.16 + random() * 0.13, 0.23 + random() * 0.17));
-    }
-    rocks.instanceMatrix.needsUpdate = true;
-    if (rocks.instanceColor) rocks.instanceColor.needsUpdate = true;
-
-    const gasPoints = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 130 }, () => new THREE.Vector3(random() * worldWidth, 0.25 + random() * 6.2, -2.7 - random() * 1.8))),
-      new THREE.PointsMaterial({ color: '#a4e6ac', size: 0.055, transparent: true, opacity: 0.44, depthWrite: false }),
-    );
-    far.add(rocks, gasPoints);
-
-    const ventMaterial = new THREE.MeshStandardMaterial({ color: '#668d70', emissive: '#326d4a', emissiveIntensity: 0.52, roughness: 0.62 });
-    const ventCoreMaterial = new THREE.MeshBasicMaterial({ color: '#b5ffc2', transparent: true, opacity: 0.68 });
-    for (let x = 3; x < worldWidth; x += 7) {
-      const vent = makeMesh(new THREE.CylinderGeometry(0.22, 0.38, 0.52, 8), ventMaterial, new THREE.Vector3(x, 0.16, -1.9));
-      const rim = makeMesh(new THREE.TorusGeometry(0.28, 0.055, 6, 18), ventCoreMaterial, new THREE.Vector3(x, 0.45, -1.85));
-      rim.rotation.x = Math.PI / 2;
-      far.add(vent, rim);
-    }
-    this.levelRoot.add(far);
-  }
-
-  private makeAbyssalCavern(worldWidth: number, random: () => number): void {
-    const far = new THREE.Group();
-    const stoneMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 0.94 });
-    const boulders = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), stoneMaterial, 38);
-    const transform = new THREE.Object3D();
-    for (let index = 0; index < 38; index += 1) {
-      const scale = 0.9 + random() * 2.1;
-      transform.position.set(-5 + random() * (worldWidth + 10), 1.5 + random() * 7.4, -5.5 - random() * 1.8);
-      transform.scale.set(scale, scale * (0.42 + random() * 0.62), scale * (0.58 + random() * 0.35));
-      transform.rotation.z = random() * Math.PI;
-      transform.updateMatrix();
-      boulders.setMatrixAt(index, transform.matrix);
-      boulders.setColorAt(index, new THREE.Color().setHSL(0.56 + random() * 0.06, 0.18 + random() * 0.18, 0.18 + random() * 0.17));
-    }
-    boulders.instanceMatrix.needsUpdate = true;
-    if (boulders.instanceColor) boulders.instanceColor.needsUpdate = true;
-
-    const water = makeMesh(
-      new THREE.BoxGeometry(worldWidth + 12, 0.32, 0.8),
-      new THREE.MeshStandardMaterial({ color: '#235d77', emissive: '#153e58', emissiveIntensity: 0.42, transparent: true, opacity: 0.76, roughness: 0.3, metalness: 0.18 }),
-      new THREE.Vector3(worldWidth / 2, -1.28, -2.9),
-    );
-    const shimmer = new THREE.LineSegments(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 28 }, (_, index) => new THREE.Vector3(index * worldWidth / 14, -1.05 + (index % 2) * 0.06, -2.35))),
-      new THREE.LineBasicMaterial({ color: '#8ddde1', transparent: true, opacity: 0.4 }),
-    );
-    const dust = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 100 }, () => new THREE.Vector3(random() * worldWidth, 0.4 + random() * 7.2, -2.3 - random() * 1.6))),
-      new THREE.PointsMaterial({ color: '#9dcfd7', size: 0.045, transparent: true, opacity: 0.58, depthWrite: false }),
-    );
-    far.add(boulders, water, shimmer, dust);
-    this.levelRoot.add(far);
-  }
-
-  private makeFracturedVoid(worldWidth: number, random: () => number): void {
-    const far = new THREE.Group();
-    const shardMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 0.6, metalness: 0.22, emissive: '#392c65', emissiveIntensity: 0.3 });
-    const shards = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), shardMaterial, 52);
-    const transform = new THREE.Object3D();
-    for (let index = 0; index < 52; index += 1) {
-      const size = 0.45 + random() * 1.6;
-      transform.position.set(-5 + random() * (worldWidth + 10), 0.8 + random() * 9, -5.4 - random() * 2.4);
-      transform.scale.set(size * (0.55 + random()), size * (0.7 + random() * 0.8), size * 0.45);
-      transform.rotation.set(random() * 0.5, random() * 0.7, random() * Math.PI);
-      transform.updateMatrix();
-      shards.setMatrixAt(index, transform.matrix);
-      shards.setColorAt(index, new THREE.Color().setHSL(0.68 + random() * 0.13, 0.28 + random() * 0.26, 0.3 + random() * 0.25));
-    }
-    shards.instanceMatrix.needsUpdate = true;
-    if (shards.instanceColor) shards.instanceColor.needsUpdate = true;
-    const stars = new THREE.Points(
-      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 180 }, () => new THREE.Vector3(random() * worldWidth, random() * 10, -3.5 - random() * 3))),
-      new THREE.PointsMaterial({ color: '#c4c9ff', size: 0.045, transparent: true, opacity: 0.62, depthWrite: false }),
-    );
-    const fracturePoints: THREE.Vector3[] = [];
-    for (let x = 2; x < worldWidth; x += 8) {
-      let previous = new THREE.Vector3(x, 0.3, -3.1);
-      for (let step = 0; step < 5; step += 1) {
-        const next = new THREE.Vector3(x + (random() - 0.5) * 1.3, 1.5 + step * 1.7 + random() * 0.45, -3.1);
-        fracturePoints.push(previous, next);
-        previous = next;
-      }
-    }
-    const fractures = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(fracturePoints), new THREE.LineBasicMaterial({ color: '#d69bff', transparent: true, opacity: 0.42 }));
-    far.add(shards, stars, fractures);
-    for (let x = 4; x < worldWidth; x += 13) {
-      const halo = makeMesh(new THREE.TorusGeometry(1.2 + random() * 0.5, 0.035, 6, 40), new THREE.MeshBasicMaterial({ color: '#a9a0ff', transparent: true, opacity: 0.23 }), new THREE.Vector3(x, 4.6 + random() * 2.4, -3.8));
-      halo.scale.y = 0.34;
-      halo.rotation.z = random() * 0.45;
-      far.add(halo);
-    }
-    this.levelRoot.add(far);
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        varying float vGlow;
+        void main() {
+          float d = length(gl_PointCoord - .5) * 2.;
+          float light = (1. - smoothstep(.06, 1., d)) * (.22 + vGlow * .56);
+          gl_FragColor = vec4(uColor, light);
+        }
+      `,
+    });
+    this.atmosphere = new THREE.Points(geometry, material);
+    this.levelRoot.add(this.atmosphere);
   }
 
   private clearLevel(): void {
+    this.atmosphere = null;
     for (const child of [...this.levelRoot.children]) {
       this.levelRoot.remove(child);
       child.traverse((object) => {
         if (!(object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.LineSegments)) return;
         object.geometry.dispose();
         const materials = Array.isArray(object.material) ? object.material : [object.material];
-        for (const material of materials) {
-          if (material === this.floorMaterial || material === this.rootMaterial || material === this.mossMaterial || material === this.livingMaterial) continue;
-          material.dispose();
-        }
+        for (const material of materials) material.dispose();
       });
     }
     this.movingMeshes.clear();
@@ -1591,7 +1152,7 @@ export class SceneRenderer {
     this.camera.top = halfHeight;
     this.camera.bottom = -halfHeight;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelRatioLimit));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
   };
 }

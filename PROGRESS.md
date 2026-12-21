@@ -4,12 +4,21 @@ Fecha de inicio: 2026-12-18. Repositorio: `C:\proyectos\morph\Morph-Odyssey`.
 
 ## Estado actual
 
-- **Etapa actual:** pnpm 12.30.1 incorporado; pruebas, arranque y build validados.
-- **Contenido implementado:** campaña de 19 mundos, 57 niveles y 19 transformaciones; cuatro modos, 48 logros, controles configurables, guardado local, arte y audio procedurales originales.
+- **Etapa actual:** renovación de presentación, salto y banda sonora. Arranque con pnpm 12.30.1.
+- **Contenido implementado:** campaña de 19 mundos, 57 niveles y 19 transformaciones, cuatro modos, 48 logros, guardado local, panoramas y texturas propios, banda sonora estéreo por mundo.
 - **Sistemas disponibles:** Campaña, Contrarreloj, Entrenamiento y Supervivencia Infinita determinista; 57 rutas de campaña con S+ validado y 51 plantillas infinitas compatibles con la marea máxima.
-- **Persistencia/opciones:** progreso local, volumen, movimiento reducido, reasignacion de teclas, zona muerta, sensibilidad y vibracion opcional.
+- **Persistencia/opciones:** progreso local, volumen general, música, efectos y voz independientes, silencio persistente, movimiento reducido, reasignación, zona muerta, sensibilidad y vibración.
 - **Pendiente de validación humana:** balance manual del daño y revisión jugable de los 57 niveles. La medición hardware disponible alcanzó 60 FPS en AMD Radeon a 1440×900; otros equipos pueden variar.
 - **Siguiente etapa:** revisión jugable humana del balance y rutas de campaña.
+
+## Renovación visual, sonora y del salto — 2026-12-21
+
+- La revisión del jugador pidió que Morphling saltara sin tener que descubrir antes Resorte. Natural ahora da un salto corto desde apoyo. Resorte salta con un toque y alcanza las repisas altas con carga. Los eventos de acción se conservan hasta el siguiente paso físico si el navegador dibuja antes del próximo tick.
+- La portada incorpora a Morphling sobre el Bosque Bio, con acceso directo al siguiente nivel y un mapa de los 19 mundos. Opciones agrupa sonido, accesibilidad, teclado y mando. El primer nivel muestra indicaciones según forma y controles asignados.
+- ImageGen integrado produjo 19 paisajes, dos ilustraciones transparentes de Morphling y cuatro texturas de terreno. La escena combina estas capas con plataformas y mecanismos 3D, parallax y partículas. Las demás formas conservan sus siluetas animadas en Three.js. Archivos y consignas en `assets/PROVENANCE.md`.
+- Cada mundo y la portada tienen un arreglo original en `src/audio/score.ts`, con motivos, armonías, bajos, percusión, paneo y reverberación estéreo. La reproducción empieza tras interacción y sigue disponible con los recursos locales.
+- `corepack pnpm test` pasó 202 pruebas. `corepack pnpm run validate:levels` pasó 112 pruebas. El build y la auditoría de dependencias pasaron. Playwright con D3D11 pasó 17/17 en 3.8 min, completó Primer brote con controles reales y comprobó que los veinte temas rinden señales estéreo distintas con margen de amplitud. La vista previa del build cargó el retrato y el primer nivel sin peticiones externas.
+- Los 25 WebP suman 1.68 MB y se sirven como archivos locales. La repetición en Radeon a 1440×900 registró 60 FPS en las dos muestras de cuatro segundos. Infinito llegó al tramo 14 a los 60 s y el heap JS se mantuvo en 23.1 MB en los puntos medidos. Detalle en `docs/performance/hardware-2026-12-21.md`.
 
 ## Auditoría final y modos - 2026-12-18
 

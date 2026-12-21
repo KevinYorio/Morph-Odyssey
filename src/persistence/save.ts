@@ -22,6 +22,8 @@ export interface GameSave {
     masterVolume: number;
     musicVolume: number;
     effectsVolume: number;
+    voiceVolume: number;
+    muted: boolean;
     reducedMotion: boolean;
     gamepadDeadzone: number;
     gamepadSensitivity: number;
@@ -44,6 +46,8 @@ export const NEW_SAVE: GameSave = {
     masterVolume: 0.8,
     musicVolume: 0.55,
     effectsVolume: 0.8,
+    voiceVolume: 0.65,
+    muted: false,
     reducedMotion: false,
     gamepadDeadzone: 0.18,
     gamepadSensitivity: 1,
@@ -89,6 +93,8 @@ export function parseSave(value: string | null): GameSave {
         masterVolume: clamp(options.masterVolume, 0.8, 0, 1),
         musicVolume: clamp(options.musicVolume, 0.55, 0, 1),
         effectsVolume: clamp(options.effectsVolume, 0.8, 0, 1),
+        voiceVolume: clamp(options.voiceVolume, NEW_SAVE.options.voiceVolume, 0, 1),
+        muted: options.muted === true,
         reducedMotion: typeof options.reducedMotion === 'boolean' ? options.reducedMotion : false,
         gamepadDeadzone: clamp(options.gamepadDeadzone, 0.18, 0, 0.8),
         gamepadSensitivity: clamp(options.gamepadSensitivity, 1, 0.25, 2),

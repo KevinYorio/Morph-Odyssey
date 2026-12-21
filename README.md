@@ -2,12 +2,12 @@
 
 ## Estado jugable
 
-La campaña contiene 19 mundos (57 niveles), 19 transformaciones y el estado Natural. Los cuatro modos comparten la simulación 2D fija y la presentación 3D procedural. Contrarreloj conserva récords separados y no permite pausa; Entrenamiento no tiene límite ni acredita progreso; Supervivencia Infinita genera tramos validados con semilla reproducible y una marea ambiental que acelera. El modo Infinito respeta las formas desbloqueadas y nunca avanza la campaña. El estado, las verificaciones y las limitaciones pendientes están en PROGRESS.md.
+La campaña contiene 19 mundos (57 niveles), 19 transformaciones y el estado Natural. Los cuatro modos comparten simulación 2D fija, plataformas 3D, fondos ilustrados y banda sonora estéreo por mundo. Contrarreloj conserva récords separados y no permite pausa. Entrenamiento no tiene límite ni acredita progreso. Supervivencia Infinita genera tramos con semilla reproducible y una marea que acelera. El estado y las verificaciones están en PROGRESS.md.
 
 ## Controles
 
 - A/D o flechas: moverse; W/S: dirección vertical para las formas que la admiten.
-- Espacio: mantener para cargar Resorte y soltar para saltar; con Imán, pulsar para cambiar el signo; con Cuerda, enganchar y soltar anclajes.
+- Espacio: salto corto en Natural. En Resorte, toca para un salto rápido o mantén y suelta para ganar altura. Con Imán cambia la polaridad y con Cuerda engancha o suelta el anclaje.
 - Paracaídas: deriva lateralmente con control fino; las corrientes ascendentes y la gravedad invertida pueden elevarlo.
 - Q/E: cambiar forma; pulsar ambas dentro de la ventana breve vuelve a Natural.
 - Electricidad y División: arriba/abajo elige el ramal eléctrico o alterna el cuerpo enfocado.

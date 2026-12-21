@@ -1,38 +1,44 @@
+import { StereoScore } from './score';
+
 export type SoundCue = 'jump' | 'morph' | 'freeze' | 'ignite' | 'glide' | 'magnet' | 'polarity' | 'spark' | 'circuit' | 'giant' | 'gas' | 'rope' | 'parachute' | 'split' | 'invalid' | 'countdown' | 'victory' | 'defeat' | 'ui';
 
 export interface AudioLevels {
   master: number;
   music: number;
   effects: number;
+  voice: number;
 }
-
-const FOREST_NOTES = [220, 261.63, 329.63, 392, 329.63, 293.66, 261.63, 196, 220, 329.63, 392, 440, 392, 329.63, 261.63, 196];
 
 export class AudioEngine {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private music: GainNode | null = null;
   private effects: GainNode | null = null;
-  private nextBeatAt = 0;
-  private beatIndex = 0;
+  private voice: GainNode | null = null;
+  private score: StereoScore | null = null;
   private enabled = true;
-  private levels: AudioLevels = { master: 0.8, music: 0.55, effects: 0.8 };
+  private levels: AudioLevels = { master: 0.8, music: 0.55, effects: 0.8, voice: 0.65 };
 
   async unlock(): Promise<void> {
-    if (!this.enabled) return;
     if (!this.context) {
       const AudioContextConstructor = window.AudioContext;
       this.context = new AudioContextConstructor();
       this.master = this.context.createGain();
       this.music = this.context.createGain();
       this.effects = this.context.createGain();
+      this.voice = this.context.createGain();
       this.music.connect(this.master);
       this.effects.connect(this.master);
-      this.master.connect(this.context.destination);
+      this.voice.connect(this.master);
+      const compressor = this.context.createDynamicsCompressor();
+      compressor.threshold.value = -13;
+      compressor.knee.value = 13;
+      compressor.ratio.value = 3;
+      this.master.connect(compressor).connect(this.context.destination);
+      this.score = new StereoScore(this.context, this.music);
       this.applyLevels();
     }
     if (this.context.state === 'suspended') await this.context.resume();
-    this.nextBeatAt = this.context.currentTime + 0.04;
   }
 
   setLevels(levels: AudioLevels): void {
@@ -40,6 +46,7 @@ export class AudioEngine {
       master: Math.min(1, Math.max(0, levels.master)),
       music: Math.min(1, Math.max(0, levels.music)),
       effects: Math.min(1, Math.max(0, levels.effects)),
+      voice: Math.min(1, Math.max(0, levels.voice)),
     };
     this.applyLevels();
   }
@@ -49,29 +56,19 @@ export class AudioEngine {
     if (this.master && this.context) this.master.gain.setTargetAtTime(muted ? 0 : this.levels.master, this.context.currentTime, 0.025);
   }
 
-  update(_dt: number, playing: boolean): void {
-    if (!this.context || !this.music || this.context.state !== 'running') return;
-    const now = this.context.currentTime;
-    if (!playing) {
-      this.nextBeatAt = now + 0.18;
-      return;
-    }
-    while (this.nextBeatAt < now + 0.035) {
-      const index = this.beatIndex % FOREST_NOTES.length;
-      const note = FOREST_NOTES[index] ?? 220;
-      this.scheduleTone(note, this.nextBeatAt, 0.34, index % 4 === 0 ? 'triangle' : 'sine', this.music, index % 4 === 0 ? 0.065 : 0.042);
-      if (index === 0 || index === 8) this.scheduleTone(note / 2, this.nextBeatAt, 0.72, 'sine', this.music, 0.045);
-      this.beatIndex += 1;
-      this.nextBeatAt += 0.46;
-    }
+  update(worldId: string, playing: boolean): void {
+    if (!this.score || this.context?.state !== 'running') return;
+    this.score.select(worldId);
+    this.score.update(playing && this.enabled);
   }
 
   play(cue: SoundCue): void {
     if (!this.enabled || !this.context || !this.effects || this.context.state !== 'running') return;
     const now = this.context.currentTime;
     if (cue === 'jump') {
-      this.sweep(210, 620, 0.22, now, 'sine', 0.16);
-      this.sweep(110, 64, 0.3, now, 'triangle', 0.08);
+      this.sweep(145, 61, .18, now, 'triangle', .11);
+      this.sweep(290, 540, .115, now + .026, 'triangle', .095, this.voice);
+      this.sweep(535, 375, .17, now + .097, 'sine', .071, this.voice);
     } else if (cue === 'morph') {
       this.sweep(380, 610, 0.12, now, 'triangle', 0.095);
       this.sweep(580, 320, 0.2, now + 0.08, 'sine', 0.065);
@@ -127,14 +124,16 @@ export class AudioEngine {
   dispose(): void {
     if (this.context && this.context.state !== 'closed') void this.context.close();
     this.context = null;
+    this.score = null;
   }
 
   private applyLevels(): void {
-    if (!this.context || !this.master || !this.music || !this.effects) return;
+    if (!this.context || !this.master || !this.music || !this.effects || !this.voice) return;
     const now = this.context.currentTime;
     this.master.gain.setTargetAtTime(this.enabled ? this.levels.master : 0, now, 0.03);
     this.music.gain.setTargetAtTime(this.levels.music, now, 0.03);
     this.effects.gain.setTargetAtTime(this.levels.effects, now, 0.03);
+    this.voice.gain.setTargetAtTime(this.levels.voice, now, 0.03);
   }
 
   private scheduleTone(frequency: number, at: number, duration: number, type: OscillatorType, output: AudioNode, volume: number): void {
@@ -153,8 +152,8 @@ export class AudioEngine {
     oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
   }
 
-  private sweep(start: number, end: number, duration: number, at: number, type: OscillatorType, volume: number): void {
-    if (!this.context || !this.effects) return;
+  private sweep(start: number, end: number, duration: number, at: number, type: OscillatorType, volume: number, output = this.effects): void {
+    if (!this.context || !output) return;
     const oscillator = this.context.createOscillator();
     const envelope = this.context.createGain();
     oscillator.type = type;
@@ -164,7 +163,7 @@ export class AudioEngine {
     envelope.gain.exponentialRampToValueAtTime(volume, at + 0.012);
     envelope.gain.exponentialRampToValueAtTime(0.0001, at + duration);
     oscillator.connect(envelope);
-    envelope.connect(this.effects);
+    envelope.connect(output);
     oscillator.start(at);
     oscillator.stop(at + duration + 0.03);
     oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };

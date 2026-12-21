@@ -30,7 +30,7 @@ export const WORLD_01_LEVELS: LevelDefinition[] = [
     gaps: [],
     movingPlatforms: [],
     timedGates: [],
-    tutorial: 'Mantén ESPACIO para cargar el resorte. Suéltalo para saltar. A/D te guía; la forma natural no salta.',
+    tutorial: 'Muévete con A/D. Pulsa Espacio para un salto corto. Para las repisas, cambia a Resorte con E, mantén Espacio y suéltalo.',
     intendedRoute: ['unlock:spring', 'charge-and-release:spring', 'clear:root-step-a', 'clear:root-step-b', 'clear:root-step-c', 'goal'],
     seed: 101,
   },

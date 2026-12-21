@@ -152,7 +152,7 @@ export class InputManager {
       moveY: axisY,
       springHeld: this.keyDown('action') || padAction.down,
       springReleased: this.springReleaseQueued || padAction.released,
-      magnetActionPressed: this.actionPressQueued || padAction.pressed,
+      actionPressed: this.actionPressQueued || padAction.pressed,
       ...(this.queuedTransform ? { transform: this.queuedTransform } : {}),
       restartPressed: this.restartQueued || padRestart.pressed,
       pausePressed: this.pauseQueued || padPause.pressed,
